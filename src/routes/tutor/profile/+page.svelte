@@ -11,6 +11,9 @@
     // Kept here, so saving a photo doesn't undo what the tutor is still typing.
     let name = $state(untrack(() => data.displayName ?? ''));
     let bio = $state(untrack(() => data.bio));
+    let sessionTypes = $state(untrack(() => data.sessionTypes));
+    let videoLink = $state(untrack(() => data.videoLink));
+    let address = $state(untrack(() => data.address));
     let otherSubjects = $state('');
     let saving = $state(false);
 
@@ -73,13 +76,30 @@
                     <div class="flex flex-wrap gap-2">
                         {#each SESSION_TYPES as type}
                             <label class="choice">
-                                <input class="size-5 accent-grape" type="checkbox" name="session_types" value={type.value} checked={data.sessionTypes.includes(type.value)}>
+                                <input class="size-5 accent-grape" type="checkbox" name="session_types" value={type.value} bind:group={sessionTypes}>
                                 {type.label}
                             </label>
                         {/each}
                     </div>
                     <p class="mt-1.5 text-sm text-muted">Students choose one of these when they book you. Sessions already booked don't change.</p>
                 </fieldset>
+
+                {#if sessionTypes.includes('online')}
+                    <div>
+                        <label class="label" for="video_link">Your video link <span class="font-semibold text-muted">(optional)</span></label>
+                        <input class="field" type="text" inputmode="url" id="video_link" name="video_link" autocomplete="off" autocapitalize="none" spellcheck="false"
+                            placeholder="https://meet.google.com/abc-defg-hij" aria-describedby="video-hint" bind:value={videoLink}>
+                        <p id="video-hint" class="mt-1.5 text-sm text-muted">The same link is used for all your online sessions. Only students who booked you online can see it.</p>
+                    </div>
+                {/if}
+                {#if sessionTypes.includes('on_location')}
+                    <div>
+                        <label class="label" for="meeting_address">Where you meet students <span class="font-semibold text-muted">(optional)</span></label>
+                        <textarea class="field py-3" id="meeting_address" name="meeting_address" rows="3" maxlength={data.maxAddressLength}
+                            aria-describedby="address-hint" bind:value={address}></textarea>
+                        <p id="address-hint" class="mt-1.5 text-sm text-muted">Only students who booked you in person can see it. A public place, like a library, works well.</p>
+                    </div>
+                {/if}
 
                 <div>
                     <label class="label" for="bio">About you <span class="font-semibold text-muted">(optional)</span></label>

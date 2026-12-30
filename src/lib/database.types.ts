@@ -106,6 +106,8 @@ export type Database = {
           role: Database['public']['Enums']['user_role'];
           session_types: string[];
           subjects: string[];
+          video_link: string | null;
+          meeting_address: string | null;
           timezone: string;
         };
         Insert: {
@@ -121,6 +123,8 @@ export type Database = {
           role?: Database['public']['Enums']['user_role'];
           session_types?: string[];
           subjects?: string[];
+          video_link?: string | null;
+          meeting_address?: string | null;
           timezone: string;
         };
         Update: {
@@ -136,6 +140,8 @@ export type Database = {
           role?: Database['public']['Enums']['user_role'];
           session_types?: string[];
           subjects?: string[];
+          video_link?: string | null;
+          meeting_address?: string | null;
           timezone?: string;
         };
         Relationships: [];
@@ -162,6 +168,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      get_meeting_places: {
+        Args: never;
+        Returns: { booking_id: string; place: string | null }[];
       };
       get_tutors: {
         Args: never;

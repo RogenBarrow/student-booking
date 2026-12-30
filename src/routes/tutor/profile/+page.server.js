@@ -2,17 +2,20 @@ import { fail } from '@sveltejs/kit';
 import { requireRole } from '$lib/server/auth.js';
 import { deletePhoto, photoUrl, readJpeg, uploadPhoto } from '$lib/server/photos.js';
 import { SESSION_TYPES } from '$lib/sessionTypes.js';
+import { cleanVideoLink } from '$lib/server/videoLink.js';
 import { cleanSubjects, MAX_SUBJECT_LENGTH, MAX_SUBJECTS } from '$lib/subjects.js';
 
 const MAX_NAME_LENGTH = 60;
-const MAX_BIO_LENGTH = 500; // the database enforces the same limit
+const MAX_BIO_LENGTH = 500; // the database enforces the same limits
+const MAX_LINK_LENGTH = 500;
+const MAX_ADDRESS_LENGTH = 300;
 
 export const load = async ({ locals }) => {
     const { profile } = await requireRole({ locals, role: 'tutor' });
 
     const { data, error } = await locals.supabase
         .from('profiles')
-        .select('bio, subjects, photo_path, session_types')
+        .select('bio, subjects, photo_path, session_types, video_link, meeting_address')
         .eq('id', profile.id)
         .single();
 
@@ -24,9 +27,12 @@ export const load = async ({ locals }) => {
         bio: data?.bio ?? '',
         subjects: data?.subjects ?? [],
         sessionTypes: data?.session_types ?? [],
+        videoLink: data?.video_link ?? '',
+        address: data?.meeting_address ?? '',
         photoUrl: photoUrl(locals.supabase, data?.photo_path),
         maxNameLength: MAX_NAME_LENGTH,
         maxBioLength: MAX_BIO_LENGTH,
+        maxAddressLength: MAX_ADDRESS_LENGTH,
         message: error ? 'Could not load your profile. Please refresh the page.' : ''
     };
 };
@@ -113,13 +119,32 @@ export const actions = {
         if (sessionTypes.length === 0) {
             return fail(400, { message: 'Please choose online, in person or both.' });
         }
+
+        // Only what fits how they teach. The other one keeps its saved value, in case
+        // the tutor switches back later.
+        /** @type {{ video_link?: string | null, meeting_address?: string | null }} */
+        const places = {};
+        if (sessionTypes.includes('online')) {
+            const typed = String(form.get('video_link') ?? '').trim();
+            places.video_link = typed ? cleanVideoLink(typed) : null;
+            if (typed && (!places.video_link || places.video_link.length > MAX_LINK_LENGTH)) {
+                return fail(400, { message: "That video link doesn't look right. Paste only the link, like https://meet.google.com/abc-defg-hij." });
+            }
+        }
+        if (sessionTypes.includes('on_location')) {
+            places.meeting_address = String(form.get('meeting_address') ?? '').replace(/\r\n/g, '\n').trim() || null;
+            if (places.meeting_address && places.meeting_address.length > MAX_ADDRESS_LENGTH) {
+                return fail(400, { message: `Please keep the address under ${MAX_ADDRESS_LENGTH} characters.` });
+            }
+        }
+
         if (bio.length > MAX_BIO_LENGTH) {
             return fail(400, { message: `Please keep your bio under ${MAX_BIO_LENGTH} characters.` });
         }
 
         const { error } = await locals.supabase
             .from('profiles')
-            .update({ display_name: name, bio: bio || null, subjects, session_types: sessionTypes })
+            .update({ display_name: name, bio: bio || null, subjects, session_types: sessionTypes, ...places })
             .eq('id', profile.id);
 
         if (error) {

@@ -46,15 +46,23 @@ const COLORS = {
 const FONT = "'Nunito', 'Trebuchet MS', 'Segoe UI', Arial, sans-serif";
 
 /**
+ * Makes text that a user typed safe to put inside HTML.
+ *
+ * @param {string} text
+ */
+const escapeHtml = (text) =>
+    text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+
+/**
  * The shared frame for every email: a coloured header, a highlighted time and a
  * closing line. Values go into the HTML as they are, so escape anything a user typed.
  *
  * @param {{
  *   heading: string, intro: string, when: string, outro: string,
- *   headerColor: string, headingColor: string, whenColor: string, cancelled?: boolean
+ *   headerColor: string, headingColor: string, whenColor: string, cancelled?: boolean, placeHtml?: string
  * }} params
  */
-const emailTemplate = ({ heading, intro, when, outro, headerColor, headingColor, whenColor, cancelled = false }) => `<!doctype html>
+const emailTemplate = ({ heading, intro, when, outro, headerColor, headingColor, whenColor, cancelled = false, placeHtml = '' }) => `<!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
@@ -81,6 +89,7 @@ const emailTemplate = ({ heading, intro, when, outro, headerColor, headingColor,
                                     <td bgcolor="${whenColor}" style="padding: 20px 24px; background-color: ${whenColor}; border-radius: 24px; color: ${COLORS.ink}; font-size: 20px; line-height: 1.4; font-weight: 800;${cancelled ? ' text-decoration: line-through;' : ''}">${when.replace(/ (AM|PM)/g, '&nbsp;$1')}</td>
                                 </tr>
                             </table>
+                            ${placeHtml}
                             <p style="margin: 20px 0 0; color: ${COLORS.muted}; font-size: 16px; line-height: 1.5;">${outro}</p>
                         </td>
                     </tr>
@@ -91,14 +100,24 @@ const emailTemplate = ({ heading, intro, when, outro, headerColor, headingColor,
 </body>
 </html>`;
 
-/** @param {{ to: string | null | undefined, when: string, sessionType: string }} params */
-export const sendConfirmationEmail = async ({ to, when, sessionType }) => {
-    const kind = sessionType === 'online' ? 'online' : 'in-person';
+/**
+ * `place` is the tutor's video link or address, if there is one.
+ *
+ * @param {{ to: string | null | undefined, when: string, sessionType: string, place?: string | null }} params
+ */
+export const sendConfirmationEmail = async ({ to, when, sessionType, place }) => {
+    const online = sessionType === 'online';
+    const kind = online ? 'online' : 'in-person';
+    const safePlace = escapeHtml(place ?? '');
+    const placeText = place ? `${online ? 'Join here' : 'Where'}:\n${place}\n\n` : '';
+    const placeHtml = !place ? '' : online
+        ? `<p style="margin: 20px 0 0;"><a href="${safePlace}" style="display: inline-block; padding: 14px 24px; background-color: ${COLORS.grape}; border-radius: 16px; color: #ffffff; font-size: 17px; font-weight: 800; text-decoration: none;">Join video call</a></p>`
+        : `<p style="margin: 20px 0 0; color: ${COLORS.ink}; font-size: 17px; line-height: 1.5;"><strong>Where:</strong><br>${safePlace.replaceAll('\n', '<br>')}</p>`;
     return sendBestEffort({
         from: env.MAILTRAP_FROM,
         to: to ?? undefined,
         subject: 'Your session is booked',
-        text: `You're booked!\n\nYour ${kind} session is on ${when}.\n\nSee you then!`,
+        text: `You're booked!\n\nYour ${kind} session is on ${when}.\n\n${placeText}See you then!`,
         html: emailTemplate({
             heading: "You're booked!",
             intro: `Your ${kind} session is all set for:`,
@@ -106,7 +125,8 @@ export const sendConfirmationEmail = async ({ to, when, sessionType }) => {
             outro: 'See you then!',
             headerColor: COLORS.grape,
             headingColor: '#ffffff',
-            whenColor: COLORS.sun
+            whenColor: COLORS.sun,
+            placeHtml
         })
     });
 };

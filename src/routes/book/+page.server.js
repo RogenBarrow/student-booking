@@ -65,7 +65,19 @@ export const load = async ( {locals, url }) => {
         return { ...viewer, ...choices, bookings: [], message: toBookingErrorHelper(bookingError.message, 'Could not load your bookings. Please refresh the page.') };
     }    
 
-    return { ...viewer, ...choices, bookings: bookings ?? [], message: '' };
+    const { data: places, error: placesError } = await locals.supabase.rpc('get_meeting_places');
+    if (placesError) console.error('Could not load meeting places:', placesError.message);
+
+    return {
+        ...viewer,
+        ...choices,
+        // meetingPlace: the link or address, null if the tutor has none, undefined if loading failed
+        bookings: (bookings ?? []).map((booking) => ({
+            ...booking,
+            meetingPlace: places?.find((place) => place.booking_id === booking.id)?.place
+        })),
+        message: ''
+    };
 
 
 };
@@ -97,7 +109,7 @@ export const actions = {
             return fail(400, { message: 'This slot is no longer available.' });
         }
 
-        const { error } = await locals.supabase.rpc('book_slot', {
+        const { data: booking, error } = await locals.supabase.rpc('book_slot', {
             p_slot_id: slotId,
             p_session_type: sessionType // book_slot checks that this tutor offers it
         });
@@ -106,10 +118,15 @@ export const actions = {
             return fail(400, { message: toBookingErrorHelper(error.message)});
         }
 
+        // Without the place the email is still useful, so a failure here is only logged.
+        const { data: places, error: placesError } = await locals.supabase.rpc('get_meeting_places');
+        if (placesError) console.error('Could not load meeting place for email:', placesError.message);
+
         await sendConfirmationEmail({
             to: profile.email,
             when: formatSlot(slot.start_time, slot.end_time, profile.timezone),
-            sessionType
+            sessionType,
+            place: places?.find((place) => place.booking_id === booking.id)?.place
         });
 
         return { success: true, message: 'Booking confirmed' };

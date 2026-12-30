@@ -60,6 +60,13 @@ they book (`bookings.session_type`). `book_slot` refuses a type the tutor doesn'
 the choice. Labels live in [src/lib/sessionTypes.js](src/lib/sessionTypes.js).
 The database part (`20261230211757_session_types.sql`) is already applied to Supabase.
 
+### Video link and address
+Tutors add these on `/tutor/profile` (`profiles.video_link`, `profiles.meeting_address`). They are
+private: `get_tutors` leaves them out, and `get_meeting_places` returns only the one that fits each of
+the student's own active bookings. The page always shows the latest version; the confirmation email
+keeps what was there at booking. Links must be https, checked by the server and the database.
+The database part (`20261230212517_meeting_places.sql`) is already applied to Supabase.
+
 ### Tutor photos
 The browser cuts the photo to a 640x640 JPEG before sending it ([src/lib/photo.js](src/lib/photo.js)):
 the server accepts at most 512 KB per request, and redrawing removes hidden data such as GPS.

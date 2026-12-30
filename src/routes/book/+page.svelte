@@ -104,6 +104,13 @@
                             <p class="font-bold">{when}</p>
                             {#if tutorName}<p class="text-muted wrap-break-word">with {tutorName}</p>{/if}
                             {#if booking.session_type}<p class="text-muted">{sessionLabel(booking.session_type)}</p>{/if}
+                            {#if booking.session_type === 'online' && booking.meetingPlace}
+                                <a class="btn btn-outline mt-3 hover:border-grape" href={booking.meetingPlace} target="_blank" rel="noopener noreferrer" aria-label="Join video call on {when}">Join video call</a>
+                            {:else if booking.meetingPlace}
+                                <p class="mt-2 whitespace-pre-line wrap-anywhere">{booking.meetingPlace}</p>
+                            {:else if booking.session_type && booking.meetingPlace === null}
+                                <p class="mt-2">Your tutor hasn't added {booking.session_type === 'online' ? 'a video link' : 'an address'} yet.</p>
+                            {/if}
                             <form method="POST" action="?/cancelBooking" use:enhance class="mt-3">
                                 <input type="hidden" name="booking_id" value={booking.id}>
                                 <button type="submit" class="btn btn-danger" aria-label="Cancel session on {when}">Cancel</button>

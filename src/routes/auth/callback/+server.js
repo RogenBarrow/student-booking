@@ -4,6 +4,13 @@ import { homePathFor } from '$lib/server/auth.js';
 // The profile row is created by the handle_new_user trigger in the database,
 // for both email and Google signups, so there is nothing to insert here.
 export const GET = async ({ url, locals }) => {
+  // Password reset emails carry a one-time code that works on any device. Pass it on
+  // without using it: /reset-password checks it when the new password is saved.
+  const tokenHash = url.searchParams.get('token_hash');
+  if (tokenHash && url.searchParams.get('type') === 'recovery') {
+    throw redirect(303, `/reset-password?token_hash=${encodeURIComponent(tokenHash)}`);
+  }
+
   const code = url.searchParams.get('code');
   if (!code) throw redirect(303, '/?error=link');
 
@@ -13,7 +20,8 @@ export const GET = async ({ url, locals }) => {
     throw redirect(303, '/?error=link');
   }
 
-  // Set by resetPasswordForEmail, so we know this link came from a reset email.
+  // Reset links from Supabase's default email template arrive with a normal code instead.
+  // resetPasswordForEmail marks them, so we can tell them apart from sign-in links.
   // It is missing from the library's types, hence the 'in' check.
   if ('redirectType' in data && data.redirectType === 'PASSWORD_RECOVERY') {
     throw redirect(303, '/reset-password');

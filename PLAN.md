@@ -46,11 +46,14 @@ then merge.
 - Tutor role is assigned manually via SQL; signup always creates a student
 
 ### Password reset
-`/forgot-password` emails a link → `/auth/callback` spots that it is a reset →
-`/reset-password` saves the new password and signs out other devices. The link only works
-in the browser that asked for it (PKCE). Supabase sends this email, not `mail.js`. It uses
-custom SMTP (Mailtrap), set in the Supabase dashboard on 2026-12-30 along with the
-reset email template. At launch, change the Site URL there from localhost to the live address.
+`/forgot-password` emails a link → `/auth/callback` passes its one-time code on →
+`/reset-password` checks the code when the form is sent, saves the password and signs out
+other devices. The code is not checked on opening, because email scanners open links too.
+It works on any device, but only with our template,
+[supabase/templates/reset-password.html](supabase/templates/reset-password.html), pasted into
+the Supabase dashboard. The default template still works, in the same browser only.
+Supabase sends this email through custom SMTP (Mailtrap), not `mail.js`. At launch, change the
+Site URL there from localhost to the live address.
 
 ### Look and feel (decision)
 Bold and playful, for teens 13-17. Colours, fonts and the shared classes (`btn`, `card`,

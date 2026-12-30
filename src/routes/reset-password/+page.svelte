@@ -19,7 +19,9 @@
     <a class="btn btn-primary mt-6 w-full" href={form.home}>Go to my sessions</a>
   {:else}
     <h2 class="text-3xl">Choose a new password</h2>
-    <p class="mt-2 text-muted wrap-break-word">For {data.email}</p>
+    {#if data.email}
+      <p class="mt-2 text-muted wrap-break-word">For {data.email}</p>
+    {/if}
 
     <form
       method="POST"
@@ -32,8 +34,14 @@
         };
       }}
     >
+      <!-- The one-time code from the email, until the server says it has been used. -->
+      {#if data.tokenHash && !form?.codeUsed}
+        <input type="hidden" name="token_hash" value={data.tokenHash} />
+      {/if}
       <!-- Hidden from view, but lets password managers save the right account. -->
-      <input class="hidden" type="email" name="username" autocomplete="username" value={data.email} readonly />
+      {#if data.email}
+        <input class="hidden" type="email" name="username" autocomplete="username" value={data.email} readonly />
+      {/if}
       <div>
         <label class="label" for="password">New password</label>
         <input id="password" class="field" type={showPassword ? 'text' : 'password'} name="password"
@@ -46,7 +54,12 @@
       </label>
 
       {#if form?.message}
-        <p class="notice notice-error" role="alert">{form.message}</p>
+        <p class="notice notice-error" role="alert">
+          {form.message}
+          {#if form.expired}
+            <a href="/forgot-password" class="underline underline-offset-4">Get a new link</a>
+          {/if}
+        </p>
       {/if}
 
       <button class="btn btn-primary" type="submit" disabled={saving}>

@@ -26,7 +26,7 @@ export const actions = {
         // Never say whether the account exists: anyone can type anyone's email here.
         return {
             success: true,
-            message: `If ${email} has an account, a reset link is on its way. Open the newest email in this same browser. Nothing after a few minutes? Check your spam folder.`
+            message: `If ${email} has an account, a reset link is on its way. You can open it on any device. Nothing after a few minutes? Check your spam folder.`
         };
     }
 };

@@ -1,97 +1,110 @@
 <script>
-    import { enhance } from "$app/forms";
-    import { supabase } from '$lib/supabaseClient';
-    import { goto } from '$app/navigation';
-    import { LogOut } from 'lucide-svelte';
+    import { enhance } from '$app/forms';
+    import AppHeader from '$lib/component/AppHeader.svelte';
     import TimezoneSync from '$lib/component/TimezoneSync.svelte';
     import { formatSlot } from '$lib/dateTime.js';
-    
+
     const { data, form } = $props();
-    
-    const signOut = async () => {
-    await supabase.auth.signOut();
-    goto('/');
-};
 
-
+    /** @type {Record<string, string>} */
+    const SESSION_LABELS = { online: 'Online', on_location: 'On location' };
 </script>
+
+<svelte:head>
+    <title>Your schedule</title>
+</svelte:head>
 
 <TimezoneSync userId={data.userId} timezone={data.timezone} />
 
-<main class="min-h-screen flex flex-col items-center pt-16 bg-gradient-to-br from-white via-blue-100 to-blue-400 px-5 p-8">
-   <div class="w-[min(1100px,90vw)] flex flex-col gap-6 rounded-3xl bg-white/30 backdrop-blur-xl border border-white/40 shadow-[0_30px_80px_rgba(30,64,175,0.25)] p-8">
-   
-    <div class="flex justify-between items-center">
-        <h1 class="text-2xl font-bold text-slate-800" >Admin Dashboard</h1>
-        <button 
-    onclick={signOut} 
-    class="p-2 rounded-md bg-white/60 text-red-700 hover:bg-white/80 border border-white/40"
-    title="Sign out"
->
-    <LogOut size={18} />
-</button>
-    </div>   
+<AppHeader displayName={data.displayName} subtitle="Here's your teaching schedule." />
 
+<main class="mx-auto max-w-6xl px-4 pb-12 -mt-14 flex flex-col gap-5">
+    {#if form?.message}
+        <p class="notice bg-white text-brick" role="alert">{form.message}</p>
+    {/if}
     {#if data.message}
-        <p class="bg-red-100 text-red-700 border border-red-300 rounded-lg px-4 py-3">{data.message}</p>
+        <p class="notice bg-white text-brick" role="alert">{data.message}</p>
     {/if}
 
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="flex flex-col gap-6">
-    <section class="bg-white/50 rounded-xl p-4 flex flex-col">
-    <h2 class="text-lg font-semibold text-slate-800 mb-3">Create Booking</h2>
-    <form class="flex flex-col gap-3 max-w-sm" method="POST" action="?/createSlot" use:enhance>
-            <label class="text-sm font-medium text-slate-700" for="start_time">Start time ({data.timezone})</label>
-                <input class="px-3 py-2 rounded-md bg-white/70 text-slate-800 border border-blue-200" id="start_time" type="datetime-local" name="start_time" required>
-                <label class="text-sm font-medium text-slate-700" for="duration">Duration</label>
-                <select class="px-3 py-2 rounded-md bg-white/70 text-slate-800 border border-blue-200" id="duration" name="duration">
-                    <option value="30">30 minutes</option>
-                    <option value="60">1 hour</option>
-                    <option value="90">1.5 hours</option>
-                    <option value="120">2 hours</option>
-                </select>                
-                <button class="px-4 py-2 rounded-md bg-blue-500 text-white self-start" type="submit">Create Booking</button>
-                {#if form?.message}
-                <p class="text-sm text-red-500">{form.message}</p>
+    <div class="grid gap-5 lg:grid-cols-2 items-start">
+        <div class="flex flex-col gap-5">
+            <section class="card">
+                <h2 class="text-2xl mb-4">Add a slot</h2>
+                <form class="flex flex-col gap-4" method="POST" action="?/createSlot" use:enhance>
+                    <div>
+                        <label class="label" for="start_time">Start time <span class="font-semibold text-muted">({data.timezone})</span></label>
+                        <input class="field" id="start_time" type="datetime-local" name="start_time" required>
+                    </div>
+                    <div>
+                        <label class="label" for="duration">Duration</label>
+                        <select class="field" id="duration" name="duration">
+                            <option value="30">30 minutes</option>
+                            <option value="60">1 hour</option>
+                            <option value="90">1.5 hours</option>
+                            <option value="120">2 hours</option>
+                        </select>
+                    </div>
+                    <button class="btn btn-primary self-start" type="submit">Add slot</button>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2 class="text-2xl mb-4">Open slots</h2>
+                {#if data.slots.length === 0}
+                    <p class="text-muted">No open slots. Add one above so students can book you.</p>
+                {:else}
+                    <ul class="flex flex-col gap-3">
+                        {#each data.slots as slot (slot.id)}
+                            {@const when = formatSlot(slot.start_time, slot.end_time, data.timezone)}
+                            <li class="rounded-3xl bg-mist p-4 flex items-center justify-between gap-3">
+                                <p class="font-bold">{when}</p>
+                                <form method="POST" action="?/deleteSlot" use:enhance>
+                                    <input type="hidden" name="slot_id" value={slot.id}>
+                                    <button class="btn btn-danger" type="submit" aria-label="Delete slot on {when}">Delete</button>
+                                </form>
+                            </li>
+                        {/each}
+                    </ul>
                 {/if}
-            </form>
+            </section>
+        </div>
+
+        <section class="card">
+            <h2 class="text-2xl mb-4">Upcoming sessions</h2>
+            {#if data.booking.length === 0}
+                <p class="text-muted">No sessions booked yet.</p>
+            {:else}
+                <ul class="flex flex-col gap-3">
+                    {#each data.booking as booking (booking.id)}
+                        {@const student = booking.profiles}
+                        {@const name = student.display_name ?? 'Unknown student'}
+                        <li class="rounded-3xl bg-mist p-5">
+                            <h3 class="text-xl wrap-break-word">{name}</h3>
+                            <p class="mt-1 font-bold">{formatSlot(booking.availability_slots.start_time, booking.availability_slots.end_time, data.timezone)}</p>
+                            <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                                <dt class="text-muted">Age</dt>
+                                <dd>{student.age ?? 'Not given'}</dd>
+                                <dt class="text-muted">Phone</dt>
+                                <dd>
+                                    {#if student.phone}
+                                        <a class="font-bold text-grape underline underline-offset-4" href="tel:{student.phone}">{student.phone}</a>
+                                    {:else}
+                                        Not given
+                                    {/if}
+                                </dd>
+                                <dt class="text-muted">Session</dt>
+                                <dd>{SESSION_LABELS[student.preferred_session ?? ''] ?? 'Not given'}</dd>
+                                <dt class="text-muted">Notes</dt>
+                                <dd class="wrap-break-word min-w-0">{student.notes ?? 'None'}</dd>
+                            </dl>
+                            <form method="POST" action="?/cancelBooking" use:enhance class="mt-4">
+                                <input type="hidden" name="booking_id" value={booking.id}>
+                                <button class="btn btn-danger" type="submit" aria-label="Cancel session with {name}">Cancel session</button>
+                            </form>
+                        </li>
+                    {/each}
+                </ul>
+            {/if}
         </section>
-
-
-    <section class="bg-white/50 rounded-xl p-4 flex flex-col">
-        <h2 class="text-lg font-semibold text-slate-800 mb-3">Available Booking</h2>
-        {#each data.slots as slot }
-            <article class="bg-white/70 rounded-lg p-3 flex justify-between items-center mb-2">
-                <p class="text-slate-700 font-medium">
-                    {formatSlot(slot.start_time, slot.end_time, data.timezone)}
-                </p>                
-            <form method="POST" action="?/deleteSlot" use:enhance>
-            <input type="hidden" name="slot_id" value={slot.id}>
-            <button class="px-4 py-2 rounded-md bg-red-400 text-white" type="submit">Delete</button>
-            </form>
-            </article>
-            {/each}
-        </section>
-    </div>
-    <section class="bg-white/50 rounded-xl p-4 flex flex-col">
-        <h2 class="text-lg font-semibold text-slate-800 mb-3">Upcoming Bookings</h2>
-        {#each data.booking as booking }
-        <article class="bg-white/70 rounded-lg p-3 flex-col gap-2 sm:flex-row items-center mb-2">
-        <p class="text-slate-700 font-medium">{booking.profiles.display_name ?? 'Unknown student'}</p>
-        <p class="text-slate-700 font-medium">Age: {booking.profiles.age ?? 'Unknown age'}</p>
-        <p class="text-slate-700 font-medium">Phone: {booking.profiles.phone ?? 'Unknown phone'}</p>
-        <p class="text-slate-700 font-medium">Preferred Session: {booking.profiles.preferred_session ?? 'Unknown preferred session'}</p>
-        <p class="text-slate-700 font-medium">Notes: {booking.profiles.notes ?? 'Unknown notes'}</p>
-        <p class="text-slate-500 text-sm">{formatSlot(booking.availability_slots.start_time, booking.availability_slots.end_time, data.timezone)}</p>
-    <form method="POST" action="?/cancelBooking" use:enhance>
-        <input type="hidden" name="booking_id" value={booking.id}>
-        <button class="px-4 py-2 rounded-md bg-red-400 text-white" type="submit">Cancel booking</button>
-    </form>
-        </article>
-        {/each}
-    </section>
-</div>
-
-   
     </div>
 </main>

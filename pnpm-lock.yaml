@@ -8,6 +8,12 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/bricolage-grotesque':
+        specifier: ^6.0.3
+        version: 6.0.3
+      '@fontsource-variable/nunito':
+        specifier: ^6.0.2
+        version: 6.0.2
       '@internationalized/date':
         specifier: ^3.12.0
         version: 3.12.0
@@ -237,6 +243,12 @@ packages:
 
   '@floating-ui/utils@0.2.11':
     resolution: {integrity: sha512-RiB/yIh78pcIxl6lLMG0CgBXAZ2Y0eVHqMPYugu+9U0AeT6YBeiJpf7lbdJNIugFP5SIjwNRgo4DhR1Qxi26Gg==}
+
+  '@fontsource-variable/bricolage-grotesque@6.0.3':
+    resolution: {integrity: sha512-vaPBb1TRsju5c9G6yrDN/ALR3qn3TTZYCl7SqBS0Z8kxi4Fok8N8UQWs6kPwExitAiYR+T6Mjz7RzxmQ2nUntg==}
+
+  '@fontsource-variable/nunito@6.0.2':
+    resolution: {integrity: sha512-eGfJQv5VPjITzOCZk2kENATPr6mPXC42j45jrOyruEbJHS1Mg4Z3zp4lDSqu8lav058qSW+EjQS5zkKqqd8oSA==}
 
   '@internationalized/date@3.12.0':
     resolution: {integrity: sha512-/PyIMzK29jtXaGU23qTvNZxvBXRtKbNnGDFD+PY6CZw/Y8Ex8pFUzkuCJCG9aOqmShjqhS9mPqP6Dk5onQY8rQ==}
@@ -1251,6 +1263,10 @@ snapshots:
       '@floating-ui/utils': 0.2.11
 
   '@floating-ui/utils@0.2.11': {}
+
+  '@fontsource-variable/bricolage-grotesque@6.0.3': {}
+
+  '@fontsource-variable/nunito@6.0.2': {}
 
   '@internationalized/date@3.12.0':
     dependencies:

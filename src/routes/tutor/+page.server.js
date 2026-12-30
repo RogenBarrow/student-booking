@@ -12,7 +12,7 @@ const SLOT_DURATIONS = [30, 60, 90, 120];
 export const load = async ( {locals }) => {
    
     const { profile } = await requireRole({ locals, role: 'tutor' });
-    const viewer = { userId: profile.id, timezone: profile.timezone };
+    const viewer = { userId: profile.id, timezone: profile.timezone, displayName: profile.display_name };
     const nowIso = new Date().toISOString();
 
     const { data: slots, error } = await locals.supabase

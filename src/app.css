@@ -1,5 +1,84 @@
 @import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/nunito";
 
-html, body {
-    height: 100%;
+/* Design tokens. Each one becomes a Tailwind class: --color-grape gives you
+   bg-grape, text-grape and border-grape. Change a colour here, not in the pages. */
+@theme {
+    --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+    --font-sans: "Nunito Variable", system-ui, sans-serif;
+
+    --color-grape: #6633ee;       /* main actions */
+    --color-grape-dark: #4319b5;
+    --color-coral: #ff7a66;       /* decoration only, too light for text */
+    --color-sun: #ffcf33;         /* "you can book this" */
+    --color-sun-dark: #dba400;
+    --color-ink: #21123f;         /* text */
+    --color-muted: #625780;       /* secondary text */
+    --color-mist: #f1ebff;        /* page background */
+    --color-brick: #a32a18;       /* errors and destructive actions */
+
+    --animate-pop: pop 0.5s cubic-bezier(0.2, 1.2, 0.4, 1) both;
+
+    @keyframes pop {
+        from { opacity: 0; transform: translateY(24px) scale(0.94); }
+    }
+}
+
+@layer base {
+    html, body {
+        height: 100%;
+    }
+    body {
+        @apply bg-mist text-ink font-sans;
+    }
+    h1, h2, h3 {
+        @apply font-display font-extrabold tracking-tight text-balance;
+    }
+    :focus-visible {
+        outline: 3px solid var(--color-grape);
+        outline-offset: 2px;
+    }
+}
+
+@layer components {
+    /* The solid edge under a button disappears when pressed, so it feels like a real key. */
+    .btn {
+        @apply inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-2xl font-extrabold
+            cursor-pointer transition-[transform,box-shadow,background-color] duration-100
+            disabled:opacity-50 disabled:cursor-not-allowed;
+    }
+    .btn-primary {
+        @apply bg-grape text-white shadow-[0_4px_0_var(--color-grape-dark)]
+            enabled:hover:bg-[#7446f2]
+            enabled:active:translate-y-1 enabled:active:shadow-none;
+    }
+    .btn-outline {
+        @apply bg-white text-ink border-2 border-ink/15 enabled:hover:border-grape;
+    }
+    .btn-danger {
+        @apply bg-coral/20 text-brick enabled:hover:bg-coral/35;
+    }
+
+    .card {
+        @apply bg-white rounded-[2rem] p-5 sm:p-7;
+    }
+
+    .label {
+        @apply block mb-1.5 text-sm font-bold text-ink;
+    }
+    .field {
+        @apply w-full min-h-12 px-4 rounded-2xl bg-mist border-2 border-grape/30 text-ink
+            placeholder:text-muted hover:border-grape/60 focus:border-grape focus:bg-white focus:outline-none;
+    }
+
+    .notice {
+        @apply rounded-2xl px-4 py-3 font-bold;
+    }
+    .notice-success {
+        @apply bg-[#c9f5e2] text-[#0b5239];
+    }
+    .notice-error {
+        @apply bg-coral/20 text-brick;
+    }
 }

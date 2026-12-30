@@ -54,6 +54,15 @@ export const formatTime = (iso, timeZone) =>
     new Date(iso).toLocaleTimeString(LOCALE, { timeStyle: 'short', timeZone });
 
 /**
+ * A calendar day such as "2027-01-15" as "Friday, January 15". A bare day has no
+ * timezone, so we read and print it in UTC to keep it from shifting.
+ *
+ * @param {string} day
+ */
+export const formatDay = (day) =>
+    new Date(`${day}T00:00:00Z`).toLocaleDateString(LOCALE, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+/**
  * "Jan 15, 2027, 9:00 AM — 10:00 AM"
  *
  * @param {string} startIso

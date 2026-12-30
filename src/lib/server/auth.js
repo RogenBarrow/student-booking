@@ -29,14 +29,14 @@ export const requireSession = async ({ locals }) => {
 
 /**
  * @param {{ locals: App.Locals, role: 'student' | 'tutor' }} params
- * @returns {Promise<{ session: import('@supabase/supabase-js').Session, profile: { id: string, role: 'student' | 'tutor', timezone: string, email: string | null } }>}
+ * @returns {Promise<{ session: import('@supabase/supabase-js').Session, profile: { id: string, role: 'student' | 'tutor', timezone: string, email: string | null, display_name: string | null } }>}
  */
 export const requireRole = async ({ locals, role }) => {
    const session = await requireSession({ locals });
  
    const { data: profile, error: profileError } = await locals.supabase
      .from('profiles')
-     .select('id, role, timezone, email')
+     .select('id, role, timezone, email, display_name')
      .eq('id', session.user.id)
      .single();
  

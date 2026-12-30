@@ -2,12 +2,9 @@ import { requireRole } from '$lib/server/auth';
 import { toBookingErrorHelper } from '$lib/server/errorHelper';
 import { sendCancellationEmail } from '$lib/server/mail.js';
 import { isUUID } from '$lib/server/uuidValidator.js';
-import { formatSlot, localInputToUtcIso, safeTimeZone } from '$lib/dateTime.js';
+import { dayInTimeZone, formatDay, formatSlot, localInputToUtcIso, safeTimeZone } from '$lib/dateTime.js';
+import { buildSlots, MAX_SLOTS_IN_A_ROW, SLOT_DURATIONS } from '$lib/slots.js';
 import { fail } from '@sveltejs/kit';
-
-const SLOT_DURATIONS = [30, 60, 90, 120];
-
-
 
 export const load = async ( {locals }) => {
    
@@ -45,43 +42,49 @@ export const load = async ( {locals }) => {
 
 export const actions = {
 
-    createSlot: async ({ request, locals}) => {
+    createSlots: async ({ request, locals}) => {
 
         const { profile } = await requireRole({ locals, role: 'tutor' });
 
         const form = await request.formData();
-        const startTime = String(form.get('start_time') ?? '');
-        const duration = Number(form.get('duration') ?? 0);
+        const date = String(form.get('date') ?? '');
+        const time = String(form.get('time') ?? '');
+        const duration = Number(form.get('duration'));
+        const count = Number(form.get('count'));
 
-        if (!startTime || !duration) {
-         return fail(400, { message: 'Start time and duration are required.' })
+        if (!date || !time) {
+            return fail(400, { message: 'Please choose a date and a start time.' });
         }
 
-        if (!SLOT_DURATIONS.includes(duration)) {
-            return fail(400, { message: 'Please choose one of the listed durations.' });
+        if (!SLOT_DURATIONS.some((option) => option.minutes === duration)) {
+            return fail(400, { message: 'Please choose one of the listed session lengths.' });
         }
 
-        // The input is the tutor's local time; the database stores UTC.
-        const startIso = localInputToUtcIso(startTime, profile.timezone);
+        if (!Number.isInteger(count) || count < 1 || count > MAX_SLOTS_IN_A_ROW) {
+            return fail(400, { message: `Please add between 1 and ${MAX_SLOTS_IN_A_ROW} slots at a time.` });
+        }
+
+        // The inputs are the tutor's local time; the database stores UTC.
+        const startIso = localInputToUtcIso(`${date}T${time}`, profile.timezone);
         if (!startIso) {
-            return fail(400, { message: 'Please enter a valid start time.' });
+            return fail(400, { message: 'Please enter a valid date and start time.' });
         }
 
-        const start = new Date(startIso);
-        if (start <= new Date()) {
-            return fail(400, { message: 'The start time must be in the future.' });
+        if (new Date(startIso) <= new Date()) {
+            return fail(400, { message: 'That time has already passed. Please choose a later one.' });
         }
-        const endIso = new Date(start.getTime() + duration * 60 * 1000).toISOString();
 
+        // One insert for all slots: if a single one overlaps, none are saved.
         const { error } = await locals.supabase
             .from('availability_slots')
-            .insert({ tutor_id: profile.id, start_time: startIso, end_time: endIso, status: 'open'})
-            
+            .insert(buildSlots(startIso, duration, count).map((slot) => ({ ...slot, tutor_id: profile.id, status: /** @type {const} */ ('open') })));
+
             if (error) {
-                return fail(400, { message: toBookingErrorHelper(error.message, 'Could not create the slot. Please try again.')})
+                return fail(400, { message: toBookingErrorHelper(error.message, 'Could not add these times. Please try again.')})
             }
 
-            return { success: true };
+            const day = formatDay(dayInTimeZone(startIso, profile.timezone));
+            return { success: `Added ${count === 1 ? '1 open slot' : `${count} open slots`} on ${day}.` };
         },
 
         deleteSlot: async ({ request, locals }) => {
@@ -102,7 +105,7 @@ export const actions = {
                 return fail(400, { message: toBookingErrorHelper(error.message, 'Could not delete the slot. Please try again.')})
             }
 
-            return { success: true };
+            return { success: 'Slot deleted.' };
 
         },
 
@@ -143,6 +146,7 @@ export const actions = {
                 when
             });
 
-            return { success: true };
+            // cancel_booking reopens the slot, which the tutor may not want.
+            return { success: "Session cancelled. The time is open again, so delete it if you can't teach then." };
         }
 };

@@ -27,14 +27,14 @@ bookings. Both sides get transactional emails.
 - Session handling: SSR Supabase client in [src/hooks.server.js](src/hooks.server.js), cookie session validated against `auth.getUser()` on every request
 - Auth guards: `getSessionOrNull` / `requireSession` / `requireRole` in [src/lib/server/auth.js](src/lib/server/auth.js) — used consistently in every server action
 - Student booking flow: browse open slots, book via `book_slot` RPC, cancel via `cancel_booking` RPC, confirmation email ([src/routes/book/+page.server.js](src/routes/book/+page.server.js))
-- Tutor dashboard: create slot (start + duration), delete slot, list bookings with student details, cancel booking + cancellation email ([src/routes/tutor/+page.server.js](src/routes/tutor/+page.server.js))
+- Tutor schedule: next session, 7 days at a glance, add up to 8 slots in a row, delete slot, cancel booking + cancellation email ([src/routes/tutor/+page.server.js](src/routes/tutor/+page.server.js))
 - Role-based redirect after login/callback (tutor → `/tutor`, student → `/book`)
 - Styled HTML emails ([src/lib/server/mail.js](src/lib/server/mail.js))
 - Docker build with runtime env vars (all env imports are `$env/dynamic/*`)
 
 ### Latest work (2026-12-30)
 Bug fixes and the security migration (already applied to Supabase), the redesign,
-password reset and tutor profiles. Still to do: test signup, Google login and booking
+password reset, tutor profiles and a new tutor schedule page. Still to do: test signup, Google login and booking
 with real accounts.
 
 ### Database (schema is in [supabase/migrations/](supabase/migrations/))
@@ -52,6 +52,14 @@ tutors can add their own. Subjects belong to the tutor, not to a single slot.
 Students read them through the `get_tutors` function, never from `profiles` directly: RLS
 hides rows, not columns, so a "students can read tutors" policy would also expose emails.
 The database part (`20261230185423_tutor_profiles.sql`) is already applied to Supabase.
+
+### Tutor schedule page
+[WeekSchedule.svelte](src/lib/component/WeekSchedule.svelte) shows 7 days from today, not a
+calendar week, so no space goes to days that are over. Purple is booked, yellow is open.
+Details, adding and removing happen in dialogs built on [Modal.svelte](src/lib/component/Modal.svelte),
+which uses the browser's own `<dialog>`. The form preview and the server both use `buildSlots` in
+[src/lib/slots.js](src/lib/slots.js), so the tutor saves exactly what they saw.
+Cancelling a session reopens its slot (`cancel_booking` does this); the page tells the tutor so.
 
 ### Password reset
 `/forgot-password` emails a link → `/auth/callback` passes its one-time code on →
@@ -85,7 +93,7 @@ run on the live project. Before the first `supabase db push`, run
 `supabase migration repair --status applied 20261230000000`, or the push will try to.
 
 ### 3.2 🟡 No automated tests in the repo
-Good first Vitest targets: `dateTime.js`, `bookingFallback`, `toBookingErrorHelper`,
+Good first Vitest targets: `dateTime.js`, `slots.js`, `schedule.js`, `bookingFallback`, `toBookingErrorHelper`,
 `isUUID`.
 
 ### 3.3 🟡 Missing features found in the review

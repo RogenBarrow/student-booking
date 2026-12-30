@@ -54,13 +54,42 @@ export const formatTime = (iso, timeZone) =>
     new Date(iso).toLocaleTimeString(LOCALE, { timeStyle: 'short', timeZone });
 
 /**
- * A calendar day such as "2027-01-15" as "Friday, January 15". A bare day has no
- * timezone, so we read and print it in UTC to keep it from shifting.
+ * A bare day has no timezone, so we read and print it in UTC to keep it from shifting.
+ *
+ * @param {string} day
+ * @param {Intl.DateTimeFormatOptions} options
+ */
+const printDay = (day, options) =>
+    new Date(`${day}T00:00:00Z`).toLocaleDateString(LOCALE, { ...options, timeZone: 'UTC' });
+
+/**
+ * A calendar day such as "2027-01-15" as "Friday, January 15".
  *
  * @param {string} day
  */
-export const formatDay = (day) =>
-    new Date(`${day}T00:00:00Z`).toLocaleDateString(LOCALE, { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+export const formatDay = (day) => printDay(day, { weekday: 'long', month: 'long', day: 'numeric' });
+
+/**
+ * "Fri"
+ *
+ * @param {string} day
+ */
+export const formatWeekday = (day) => printDay(day, { weekday: 'short' });
+
+/**
+ * "Jan 15"
+ *
+ * @param {string} day
+ */
+export const formatShortDay = (day) => printDay(day, { month: 'short', day: 'numeric' });
+
+/**
+ * How many days `to` is after `from`. Both are days such as "2027-01-15".
+ *
+ * @param {string} from
+ * @param {string} to
+ */
+export const daysBetween = (from, to) => (Date.parse(to) - Date.parse(from)) / (24 * 60 * 60 * 1000);
 
 /**
  * "Jan 15, 2027, 9:00 AM — 10:00 AM"

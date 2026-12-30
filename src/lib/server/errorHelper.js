@@ -20,7 +20,7 @@ export const toBookingErrorHelper = (message, fallback = 'Could not complete boo
         return 'Cannot delete a slot that has already been booked.';
     }
     if (lowercaseMessage.includes('no_overlap')) {
-        return 'This overlaps with a slot you already have.';
+        return 'This overlaps with a slot you already have, so nothing was added.';
     }
 
     return fallback;

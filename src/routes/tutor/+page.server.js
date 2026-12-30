@@ -140,8 +140,7 @@ export const actions = {
 
             await sendCancellationEmail({
                 to: booking.profiles.email,
-                subject: 'Your booking has been cancelled',
-                text: `Your booking for ${when} has been cancelled.`
+                when
             });
 
             return { success: true };

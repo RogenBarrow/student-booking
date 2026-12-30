@@ -33,44 +33,103 @@ const sendBestEffort = async (message) => {
     }
 };
 
-/** @param {{ to: string | null | undefined, subject: string, text: string }} params */
-export const sendCancellationEmail = async ({ to, subject, text }) => {
+// Email apps ignore stylesheets and most modern CSS, so the look is rebuilt here
+// with tables and inline styles. The colours match the ones in src/app.css.
+const COLORS = {
+    grape: '#6633ee',
+    coral: '#ff7a66',
+    sun: '#ffcf33',
+    ink: '#21123f',
+    muted: '#625780',
+    mist: '#f1ebff'
+};
+const FONT = "'Nunito', 'Trebuchet MS', 'Segoe UI', Arial, sans-serif";
 
-    return sendBestEffort({ from: env.MAILTRAP_FROM, to: to ?? undefined, subject, text,
-        html: `
-        <div style="font-family: sans-serif; background: linear-gradient(135deg, #ffffff, #dbeafe, #60a5fa); padding: 40px; min-height: 100vh;">
-            <div style="max-width: 500px; margin: 0 auto; background: rgba(255,255,255,0.7); border-radius: 24px; padding: 32px; box-shadow: 0 20px 60px rgba(30,64,175,0.2);">
-                <h1 style="color:rgb(255, 60, 60); font-size: 24px; margin-bottom: 8px;">Booking Cancelled</h1>
-                <p style="color:rgb(255, 60, 60); font-size: 16px;">Your session has been cancelled successfully.</p>
-                <div style="background: rgba(255,255,255,0.8); border-radius: 12px; padding: 16px; margin: 24px 0; border: 1px solid #fecaca;">
-                    <p style="color: #dc2626; font-weight: 600; margin: 0;">${text}</p>
-                </div>
-                <p style="color: #dc2626; font-size: 14px;">Feel free to book another session.</p>
-            </div>
-        </div>
-    `
-    
-    });
-}
+/**
+ * The shared frame for every email: a coloured header, a highlighted time and a
+ * closing line. Values go into the HTML as they are, so escape anything a user typed.
+ *
+ * @param {{
+ *   heading: string, intro: string, when: string, outro: string,
+ *   headerColor: string, headingColor: string, whenColor: string, cancelled?: boolean
+ * }} params
+ */
+const emailTemplate = ({ heading, intro, when, outro, headerColor, headingColor, whenColor, cancelled = false }) => `<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>${heading}</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: ${COLORS.mist};">
+    <!-- The preview line shown next to the subject in the inbox. -->
+    <div style="display: none; max-height: 0; overflow: hidden;">${when}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${COLORS.mist}">
+        <tr>
+            <td align="center" style="padding: 32px 16px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width: 520px; background-color: #ffffff; border-radius: 32px; overflow: hidden; font-family: ${FONT};">
+                    <tr>
+                        <td bgcolor="${headerColor}" style="padding: 40px 32px; background-color: ${headerColor};">
+                            <h1 style="margin: 0; color: ${headingColor}; font-family: ${FONT}; font-size: 36px; line-height: 1.1; font-weight: 800;">${heading}</h1>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="padding: 32px;">
+                            <p style="margin: 0 0 20px; color: ${COLORS.ink}; font-size: 17px; line-height: 1.5;">${intro}</p>
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                                <tr>
+                                    <td bgcolor="${whenColor}" style="padding: 20px 24px; background-color: ${whenColor}; border-radius: 24px; color: ${COLORS.ink}; font-size: 20px; line-height: 1.4; font-weight: 800;${cancelled ? ' text-decoration: line-through;' : ''}">${when.replace(/ (AM|PM)/g, '&nbsp;$1')}</td>
+                                </tr>
+                            </table>
+                            <p style="margin: 20px 0 0; color: ${COLORS.muted}; font-size: 16px; line-height: 1.5;">${outro}</p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>`;
 
 /** @param {{ to: string | null | undefined, when: string }} params */
 export const sendConfirmationEmail = async ({ to, when }) => {
     return sendBestEffort({
         from: env.MAILTRAP_FROM,
         to: to ?? undefined,
-        subject: 'Booking Confirmed.',
-        text: `Your booking has been confirmed for ${when}.`,
-        html: `
-        <div style="font-family: sans-serif; background: linear-gradient(135deg, #ffffff, #dbeafe, #60a5fa); padding: 40px; min-height: 100vh;">
-            <div style="max-width: 500px; margin: 0 auto; background: rgba(255,255,255,0.7); border-radius: 24px; padding: 32px; box-shadow: 0 20px 60px rgba(30,64,175,0.2);">
-                <h1 style="color: #1e3a8a; font-size: 24px; margin-bottom: 8px;">Booking Confirmed</h1>
-                <p style="color: #475569; font-size: 16px;">Your session has been booked successfully.</p>
-                <div style="background: rgba(255,255,255,0.8); border-radius: 12px; padding: 16px; margin: 24px 0; border: 1px solid #bfdbfe;">
-                    <p style="color: #1e40af; font-weight: 600; margin: 0;">${when}</p>
-                </div>
-                <p style="color: #64748b; font-size: 14px;">See you then!</p>
-            </div>
-        </div>
-    `
+        subject: 'Your session is booked',
+        text: `You're booked!\n\nYour session is on ${when}.\n\nSee you then!`,
+        html: emailTemplate({
+            heading: "You're booked!",
+            intro: 'Your session is all set for:',
+            when,
+            outro: 'See you then!',
+            headerColor: COLORS.grape,
+            headingColor: '#ffffff',
+            whenColor: COLORS.sun
+        })
     });
-}
+};
+
+/**
+ * Sent to the student when their tutor cancels.
+ *
+ * @param {{ to: string | null | undefined, when: string }} params
+ */
+export const sendCancellationEmail = async ({ to, when }) => {
+    return sendBestEffort({
+        from: env.MAILTRAP_FROM,
+        to: to ?? undefined,
+        subject: 'Your session was cancelled',
+        text: `Session cancelled\n\nYour tutor cancelled your session on ${when}.\n\nSorry about that! You can book another time whenever you like.`,
+        html: emailTemplate({
+            heading: 'Session cancelled',
+            intro: 'Your tutor cancelled this session:',
+            when,
+            outro: 'Sorry about that! You can book another time whenever you like.',
+            headerColor: COLORS.coral,
+            headingColor: COLORS.ink,
+            whenColor: COLORS.mist,
+            cancelled: true
+        })
+    });
+};

@@ -4,6 +4,7 @@ import { requireRole } from "$lib/server/auth.js";
 import { fail } from "@sveltejs/kit";
 import { isUUID } from "$lib/server/uuidValidator.js";
 import { sendConfirmationEmail } from "$lib/server/mail.js";
+import { formatSlot } from "$lib/dateTime.js";
 
 
 export const load = async ( {locals, url }) => {
@@ -17,30 +18,37 @@ export const load = async ( {locals, url }) => {
 
    const { startIso, endIso } = bookingFallback({ start, end });
 
-   const { data: slots, error } = await locals.supabase
+   const viewer = { userId: profile.id, timezone: profile.timezone };
+
+   let slotsQuery = locals.supabase
     .from('availability_slots')
     .select('id, tutor_id, start_time, end_time, status')
     .eq('status', 'open')
     .gte('start_time', startIso)
-    .lte('end_time', endIso)
     .order('start_time', { ascending: true });
 
+   if (endIso) slotsQuery = slotsQuery.lte('end_time', endIso);
+
+   const { data: slots, error } = await slotsQuery;
+
     if (error) {
-        return { slots: [], bookings: [], message: toBookingErrorHelper(error.message) };
+        return { ...viewer, slots: [], bookings: [], message: toBookingErrorHelper(error.message, 'Could not load available slots. Please refresh the page.') };
     }    
 
     const { data: bookings, error: bookingError } = await locals.supabase
     .from('bookings')
-    .select('id, status, availability_slots(start_time, end_time)')
+    // !inner drops bookings whose slot doesn't match the end_time filter below
+    .select('id, status, availability_slots!inner(start_time, end_time)')
     .eq('student_id', profile.id)
     .neq('status', 'cancelled')
-    .order('created_at', { ascending: false });
+    .gte('availability_slots.end_time', new Date().toISOString())
+    .order('availability_slots(start_time)', { ascending: true });
 
     if (bookingError) {
-        return { slots: [], bookings: [], message: toBookingErrorHelper(bookingError.message) };
+        return { ...viewer, slots: slots ?? [], bookings: [], message: toBookingErrorHelper(bookingError.message, 'Could not load your bookings. Please refresh the page.') };
     }    
 
-    return { slots: slots ?? [], bookings: bookings ?? [], start: startIso, end: endIso };
+    return { ...viewer, slots: slots ?? [], bookings: bookings ?? [], message: '' };
 
 
 };
@@ -48,7 +56,7 @@ export const load = async ( {locals, url }) => {
 export const actions = {
 
     book: async ({ request, locals }) => {
-        await requireRole({ locals, role: 'student' });
+        const { profile } = await requireRole({ locals, role: 'student' });
         
         const form = await request.formData();
         const slotId = String(form.get('slot_id') ?? '');
@@ -58,10 +66,14 @@ export const actions = {
             return fail(400, { message: 'Invalid slot id.'});
         }
 
-        const {data: slot} = await locals.supabase
+        const { data: slot, error: slotError } = await locals.supabase
         .from('availability_slots')
         .select('start_time, end_time')
         .eq('id', slotId).single()
+
+        if (slotError || !slot) {
+            return fail(400, { message: 'This slot is no longer available.' });
+        }
 
         const { error } = await locals.supabase.rpc('book_slot', {
             p_slot_id: slotId
@@ -71,15 +83,10 @@ export const actions = {
             return fail(400, { message: toBookingErrorHelper(error.message)});
         }
 
-        const { data: {user} } = await locals.supabase.auth.getUser()
-
-
-        await sendConfirmationEmail({ 
-        to: user?.email,
-        startTime: new Date(slot?.start_time).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC'}),
-        endTime: new Date(slot?.end_time).toLocaleTimeString([], {timeStyle: 'short', timeZone: 'UTC'})
-})
-
+        await sendConfirmationEmail({
+            to: profile.email,
+            when: formatSlot(slot.start_time, slot.end_time, profile.timezone)
+        });
 
         return { success: true, message: 'Booking confirmed' };
 
@@ -109,7 +116,7 @@ export const actions = {
         const { error } = await locals.supabase.rpc('cancel_booking', { p_booking_id: bookingId });
     
         if (error) {
-            return fail(400, { message: toBookingErrorHelper(error.message) });
+            return fail(400, { message: toBookingErrorHelper(error.message, 'Could not cancel the booking. Please try again.') });
         }
     
         return { success: true, message: 'Booking cancelled.' };

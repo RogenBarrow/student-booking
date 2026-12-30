@@ -1,38 +1,33 @@
 <script>
     import { Calendar } from 'bits-ui';
-    import { today, getLocalTimeZone } from '@internationalized/date';
+    import { today } from '@internationalized/date';
+    import { untrack } from 'svelte';
     import { enhance } from '$app/forms';
+    import { dayInTimeZone, formatTime } from '$lib/dateTime.js';
 
-    const { slots, form } = $props();
+    /** @type {{ slots: { id: string, start_time: string, end_time: string }[], timezone: string }} */
+    const { slots, timezone } = $props();
 
-    let selectedDate = $state(today(getLocalTimeZone()));
+    /** @type {import('@internationalized/date').DateValue | undefined} */
+    let selectedDate = $state(untrack(() => today(timezone)));
 
-    const slotDates = new Set(
-        slots.map(slot => {
-            const d = new Date(slot.start_time);
-            return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-        })
-    );
+    // $derived, so the dots update after a slot is booked. Days are compared in
+    // the same timezone the times are shown in, or late slots land on the wrong day.
+    const slotDates = $derived(new Set(slots.map((slot) => dayInTimeZone(slot.start_time, timezone))));
 
     const selectedSlots = $derived(
-        slots.filter(slot => {
-            const d = new Date(slot.start_time);
-            return d.getFullYear() === selectedDate?.year &&
-                   d.getMonth() + 1 === selectedDate?.month &&
-                   d.getDate() === selectedDate?.day;
-        })
+        slots.filter((slot) => dayInTimeZone(slot.start_time, timezone) === selectedDate?.toString())
     );
 
-    const isDateUnavailable = (date) => {
-        return !slotDates.has(`${date.year}-${date.month}-${date.day}`);
-    };
+    /** @param {import('@internationalized/date').DateValue} date */
+    const isDateUnavailable = (date) => !slotDates.has(date.toString());
 </script>
 
 <div class="flex gap-8 flex-col lg:flex-row">
 
     <!-- Calendar -->
     <div class="flex-1">
-        <Calendar.Root bind:value={selectedDate} {isDateUnavailable}>
+        <Calendar.Root type="single" bind:value={selectedDate} {isDateUnavailable}>
             {#snippet children({ months, weekdays })}
                 <Calendar.Header class="flex items-center justify-between mb-4">
                     <Calendar.PrevButton class="px-2 py-1 rounded hover:bg-white/40 text-slate-700 text-lg">‹</Calendar.PrevButton>
@@ -79,16 +74,13 @@
 
     <!-- Slots for selected day -->
     <div class="flex-1">
-        {#if form?.message && !form?.success}
-            <p class="text-red-500 text-sm mb-4">{form.message}</p>
-        {/if}
         {#if selectedSlots.length === 0}
             <p class="text-slate-500 text-center mt-10">No slots available for this day.</p>
         {:else}
             {#each selectedSlots as slot}
                 <article class="bg-white/50 rounded-xl p-4 flex justify-between items-center mb-3">
                     <p class="text-slate-700 font-medium">
-                        {new Date(slot.start_time).toLocaleTimeString([], {timeStyle: 'short', timeZone: 'UTC'})} — {new Date(slot.end_time).toLocaleTimeString([], {timeStyle: 'short', timeZone: 'UTC'})}
+                        {formatTime(slot.start_time, timezone)} — {formatTime(slot.end_time, timezone)}
                     </p>
                     <form method="POST" action="?/book" use:enhance>
                         <button type="submit" name="slot_id" value={slot.id} class="px-4 py-2 rounded-md bg-blue-500 text-white">Book</button>
@@ -99,4 +91,3 @@
     </div>
 
 </div>
-

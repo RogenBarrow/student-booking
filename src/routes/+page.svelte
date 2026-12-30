@@ -1,28 +1,35 @@
 <script>
   import { supabase } from '$lib/supabaseClient';
   import { goto } from '$app/navigation';
+  import { page } from '$app/state';
   import { fly } from 'svelte/transition';
 
 
   let email = $state('');
   let password = $state('');
-  let errorMessage = $state('');
+  // The auth callback sends people here with ?error=link when a link fails.
+  let errorMessage = $state(
+    page.url.searchParams.get('error') === 'link'
+      ? "That sign-in link didn't work. If you've already confirmed your email, sign in below."
+      : ''
+  );
   let loading = $state(false);
 
-  const signIn = async () => {
-    event?.preventDefault();
+  /** @param {SubmitEvent} event */
+  const signIn = async (event) => {
+    event.preventDefault();
     errorMessage = '';
     loading = true;
     const { data: { user }, error: err } = await supabase.auth.signInWithPassword({ email, password });
     loading = false;
-    if (err) {
-      errorMessage = err.message;
+    if (err || !user) {
+      errorMessage = err?.message ?? 'Could not sign in. Please try again.';
       return;
     }
     const { data: profile } = await supabase
     .from('profiles')
     .select('role')
-    .eq('id', user?.id)
+    .eq('id', user.id)
     .single();
     goto(profile?.role === 'tutor' ? '/tutor' : '/book');
 
@@ -44,7 +51,6 @@
   <div class="w-[min(1100px,90vw)] grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] rounded-3xl overflow-hidden bg-white/30 backdrop-blur-xl border border-white/40 shadow-[0_30px_80px_rgba(30,64,175,0.25)]">
     <section
       class="relative p-7 text-slate-900 bg-white/20 backdrop-blur-md hidden lg:block"
-      style="background-image: url('/auth-hero.jpg'); background-size: cover; background-position: center;"
     >
       <h2 
       in:fly={{ y: 40, duration: 700, delay: 100 }}
@@ -80,7 +86,7 @@
           {loading ? 'Signing in…' : 'Sign in'}
         </button>
         {#if errorMessage}
-          <p class="text-sm text-red-300">{errorMessage}</p>
+          <p class="text-sm text-red-600">{errorMessage}</p>
         {/if}
         <button class="w-full py-2.5 rounded-md bg-blue-500 text-white" type="button" onclick={signInWithGoogle}>
           Sign in with Google

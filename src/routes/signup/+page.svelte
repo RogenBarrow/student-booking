@@ -1,7 +1,6 @@
 <script>
   import { enhance } from '$app/forms';
   import AuthLayout from '$lib/component/AuthLayout.svelte';
-  import friendsPhoto from '$lib/assets/photos/friends.webp';
   const { form } = $props();
 
   let timezone = $state('');
@@ -15,11 +14,6 @@
 </svelte:head>
 
 <AuthLayout heading="Let's get you started">
-  {#snippet photos()}
-    <img src={friendsPhoto} alt="" width="1100" height="825"
-      class="motion-safe:animate-pop shrink-0 w-36 h-28 sm:w-52 sm:h-36 lg:w-full lg:max-w-xl lg:h-auto lg:aspect-[4/3] object-cover rounded-3xl lg:rounded-[3rem] border-4 lg:border-8 border-sun" />
-  {/snippet}
-
   <h2 class="text-3xl">Create your account</h2>
 
   <form method="POST" use:enhance class="mt-6 grid grid-cols-2 gap-4">

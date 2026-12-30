@@ -28,6 +28,13 @@ export const requireSession = async ({ locals }) => {
 };
 
 /**
+ * The page each role lands on after signing in.
+ *
+ * @param {'student' | 'tutor' | null | undefined} role
+ */
+export const homePathFor = (role) => (role === 'tutor' ? '/tutor' : '/book');
+
+/**
  * @param {{ locals: App.Locals, role: 'student' | 'tutor' }} params
  * @returns {Promise<{ session: import('@supabase/supabase-js').Session, profile: { id: string, role: 'student' | 'tutor', timezone: string, email: string | null, display_name: string | null } }>}
  */

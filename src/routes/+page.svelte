@@ -11,7 +11,7 @@
   // The auth callback sends people here with ?error=link when a link fails.
   let errorMessage = $state(
     page.url.searchParams.get('error') === 'link'
-      ? "That sign-in link didn't work. If you've already confirmed your email, sign in below."
+      ? "That link didn't work. It may have expired, or been opened in a different browser than the one you started in. You can try signing in, or ask for a new password below."
       : ''
   );
   let loading = $state(false);
@@ -73,6 +73,7 @@
     <div>
       <label class="label" for="password">Password</label>
       <input id="password" class="field" type="password" name="password" autocomplete="current-password" bind:value={password} />
+      <a href="/forgot-password" class="mt-2 inline-block font-bold text-grape underline underline-offset-4">Forgot password?</a>
     </div>
 
     {#if errorMessage}

@@ -32,23 +32,27 @@ export const load = async ( {locals, url }) => {
    const { data: slots, error } = await slotsQuery;
 
     if (error) {
-        return { ...viewer, slots: [], bookings: [], message: toBookingErrorHelper(error.message, 'Could not load available slots. Please refresh the page.') };
+        return { ...viewer, slots: [], bookings: [], tutors: [], message: toBookingErrorHelper(error.message, 'Could not load available slots. Please refresh the page.') };
     }    
 
     const { data: bookings, error: bookingError } = await locals.supabase
     .from('bookings')
     // !inner drops bookings whose slot doesn't match the end_time filter below
-    .select('id, status, availability_slots!inner(start_time, end_time)')
+    .select('id, status, tutor_id, availability_slots!inner(start_time, end_time)')
     .eq('student_id', profile.id)
     .neq('status', 'cancelled')
     .gte('availability_slots.end_time', new Date().toISOString())
     .order('availability_slots(start_time)', { ascending: true });
 
     if (bookingError) {
-        return { ...viewer, slots: slots ?? [], bookings: [], message: toBookingErrorHelper(bookingError.message, 'Could not load your bookings. Please refresh the page.') };
+        return { ...viewer, slots: slots ?? [], bookings: [], tutors: [], message: toBookingErrorHelper(bookingError.message, 'Could not load your bookings. Please refresh the page.') };
     }    
 
-    return { ...viewer, slots: slots ?? [], bookings: bookings ?? [], message: '' };
+    // Names and subjects are a nice extra: if they fail to load, booking still works.
+    const { data: tutors, error: tutorsError } = await locals.supabase.rpc('get_tutors');
+    if (tutorsError) console.error('Could not load tutors:', tutorsError.message);
+
+    return { ...viewer, slots: slots ?? [], bookings: bookings ?? [], tutors: tutors ?? [], message: '' };
 
 
 };

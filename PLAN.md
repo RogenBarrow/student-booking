@@ -32,10 +32,10 @@ bookings. Both sides get transactional emails.
 - Styled HTML emails ([src/lib/server/mail.js](src/lib/server/mail.js))
 - Docker build with runtime env vars (all env imports are `$env/dynamic/*`)
 
-### Latest work (2026-12-30, branch `feature/redesign-and-fixes`)
-Bug fixes and the security migration (already applied to Supabase), the redesign, and
-password reset. Still to do: test signup, Google login and booking with real accounts,
-then merge.
+### Latest work (2026-12-30)
+Bug fixes and the security migration (already applied to Supabase), the redesign,
+password reset and tutor profiles. Still to do: test signup, Google login and booking
+with real accounts.
 
 ### Database (schema is in [supabase/migrations/](supabase/migrations/))
 - `profiles`: created by the `handle_new_user` trigger on `auth.users`, never by the app
@@ -44,6 +44,14 @@ then merge.
 - RPCs: `book_slot`, `cancel_booking`, `delete_slot`. All `SECURITY DEFINER`, so each
   one must check `auth.uid()` itself
 - Tutor role is assigned manually via SQL; signup always creates a student
+
+### Tutor profiles
+Tutors edit their name, subjects and "about you" text on `/tutor/profile`. Students see
+these on each open slot. The suggested subjects are in [src/lib/subjects.js](src/lib/subjects.js);
+tutors can add their own. Subjects belong to the tutor, not to a single slot.
+Students read them through the `get_tutors` function, never from `profiles` directly: RLS
+hides rows, not columns, so a "students can read tutors" policy would also expose emails.
+The database part (`20261230185423_tutor_profiles.sql`) is already applied to Supabase.
 
 ### Password reset
 `/forgot-password` emails a link → `/auth/callback` passes its one-time code on →
@@ -81,9 +89,8 @@ Good first Vitest targets: `dateTime.js`, `bookingFallback`, `toBookingErrorHelp
 `isUUID`.
 
 ### 3.3 🟡 Missing features found in the review
-- Google users are never asked for age, phone or session preference (needs a profile page)
+- Google users are never asked for age, phone or session preference (needs a student profile page)
 - Tutors get no email when a student books or cancels
-- Students can't see which tutor a slot belongs to
 - No custom error page; the wrong role sees a bare 403
 
 ### 3.4 🟡 Free Supabase projects pause after about a week of low activity
@@ -92,11 +99,11 @@ Good first Vitest targets: `dateTime.js`, `bookingFallback`, `toBookingErrorHelp
 
 ## 4. Roadmap
 
-1. Test with real accounts (signup, Google, booking emails), then merge the branch.
+1. Test with real accounts (signup, Google, booking emails).
 2. First tests (§3.2).
-3. Profile page, which also covers Google signups (§3.3).
+3. Student profile page, which also covers Google signups (§3.3).
 4. Tutor emails, error page (§3.3).
-5. New features: tutor names and discovery, recurring slots, reminder emails.
+5. New features: filter slots by subject, recurring slots, reminder emails.
 
 ---
 

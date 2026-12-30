@@ -32,7 +32,7 @@
             {#if data.slots.length === 0}
                 <p class="rounded-3xl bg-mist px-5 py-10 text-center font-bold">No open slots right now. Check back soon!</p>
             {:else}
-                <BookingCalender slots={data.slots} timezone={data.timezone} />
+                <BookingCalender slots={data.slots} tutors={data.tutors} timezone={data.timezone} />
             {/if}
         </section>
 
@@ -44,8 +44,10 @@
                 <ul class="flex flex-col gap-3">
                     {#each data.bookings as booking (booking.id)}
                         {@const when = formatSlot(booking.availability_slots.start_time, booking.availability_slots.end_time, data.timezone)}
+                        {@const tutorName = data.tutors.find((tutor) => tutor.id === booking.tutor_id)?.display_name}
                         <li class="rounded-3xl bg-mist p-4">
                             <p class="font-bold">{when}</p>
+                            {#if tutorName}<p class="text-muted wrap-break-word">with {tutorName}</p>{/if}
                             <form method="POST" action="?/cancelBooking" use:enhance class="mt-3">
                                 <input type="hidden" name="booking_id" value={booking.id}>
                                 <button type="submit" class="btn btn-danger" aria-label="Cancel session on {when}">Cancel</button>

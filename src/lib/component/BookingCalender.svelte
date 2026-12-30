@@ -5,8 +5,14 @@
     import { ChevronLeft, ChevronRight } from 'lucide-svelte';
     import { dayInTimeZone, formatDay, formatTime } from '$lib/dateTime.js';
 
-    /** @type {{ slots: { id: string, start_time: string, end_time: string }[], timezone: string }} */
-    const { slots, timezone } = $props();
+    /**
+     * @type {{
+     *   slots: { id: string, tutor_id: string, start_time: string, end_time: string }[],
+     *   tutors: { id: string, display_name: string | null, bio: string | null, subjects: string[] }[],
+     *   timezone: string
+     * }}
+     */
+    const { slots, tutors, timezone } = $props();
 
     // Open on the first day that has a slot, until the student picks one.
     const firstOpenDay = $derived(slots.length ? parseDate(dayInTimeZone(slots[0].start_time, timezone)) : today(timezone));
@@ -83,14 +89,34 @@
             <ul class="flex flex-col gap-3">
                 {#each selectedSlots as slot (slot.id)}
                     {@const start = formatTime(slot.start_time, timezone)}
-                    <li class="rounded-3xl bg-mist p-4 flex items-center justify-between gap-3">
-                        <p>
-                            <span class="block font-display text-2xl font-extrabold">{start}</span>
-                            <span class="text-muted">until {formatTime(slot.end_time, timezone)}</span>
-                        </p>
-                        <form method="POST" action="?/book" use:enhance>
-                            <button type="submit" name="slot_id" value={slot.id} class="btn btn-primary" aria-label="Book {start}">Book it</button>
-                        </form>
+                    {@const tutor = tutors.find((t) => t.id === slot.tutor_id)}
+                    {@const tutorName = tutor?.display_name ?? 'your tutor'}
+                    <li class="rounded-3xl bg-mist p-4">
+                        <div class="flex items-center justify-between gap-3">
+                            <p>
+                                <span class="block font-display text-2xl font-extrabold">{start}</span>
+                                <span class="text-muted">until {formatTime(slot.end_time, timezone)}</span>
+                            </p>
+                            <form method="POST" action="?/book" use:enhance>
+                                <button type="submit" name="slot_id" value={slot.id} class="btn btn-primary" aria-label="Book {start} with {tutorName}">Book it</button>
+                            </form>
+                        </div>
+                        {#if tutor}
+                            <p class="mt-3 font-bold wrap-break-word">with {tutorName}</p>
+                            {#if tutor.subjects.length > 0}
+                                <ul class="mt-2 flex flex-wrap gap-1.5" aria-label="Subjects">
+                                    {#each tutor.subjects as subject}
+                                        <li class="rounded-xl bg-white px-2.5 py-1 text-sm font-bold wrap-anywhere">{subject}</li>
+                                    {/each}
+                                </ul>
+                            {/if}
+                            {#if tutor.bio}
+                                <details class="mt-2">
+                                    <summary class="flex min-h-11 items-center font-bold text-grape cursor-pointer underline underline-offset-4">About {tutorName}</summary>
+                                    <p class="whitespace-pre-line wrap-anywhere">{tutor.bio}</p>
+                                </details>
+                            {/if}
+                        {/if}
                     </li>
                 {/each}
             </ul>

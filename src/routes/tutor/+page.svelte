@@ -16,7 +16,7 @@
 
 <TimezoneSync userId={data.userId} timezone={data.timezone} />
 
-<AppHeader displayName={data.displayName} subtitle="Here's your teaching schedule." />
+<AppHeader displayName={data.displayName} subtitle="Here's your teaching schedule." tutorNav />
 
 <main class="mx-auto max-w-6xl px-4 pb-12 -mt-14 flex flex-col gap-5">
     {#if form?.message}

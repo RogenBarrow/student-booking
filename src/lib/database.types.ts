@@ -1,5 +1,5 @@
-// Generated from the Supabase schema, with delete_slot added and session_type
-// removed to match supabase/migrations. Regenerate after schema changes with:
+// Generated from the Supabase schema, then edited by hand to match
+// supabase/migrations. Regenerate after schema changes with:
 //   npx supabase gen types typescript --project-id <project-ref>
 
 export type Database = {
@@ -92,6 +92,7 @@ export type Database = {
       profiles: {
         Row: {
           age: number | null;
+          bio: string | null;
           display_name: string | null;
           email: string | null;
           id: string;
@@ -99,10 +100,12 @@ export type Database = {
           phone: string | null;
           preferred_session: string | null;
           role: Database['public']['Enums']['user_role'];
+          subjects: string[];
           timezone: string;
         };
         Insert: {
           age?: number | null;
+          bio?: string | null;
           display_name?: string | null;
           email?: string | null;
           id: string;
@@ -110,10 +113,12 @@ export type Database = {
           phone?: string | null;
           preferred_session?: string | null;
           role?: Database['public']['Enums']['user_role'];
+          subjects?: string[];
           timezone: string;
         };
         Update: {
           age?: number | null;
+          bio?: string | null;
           display_name?: string | null;
           email?: string | null;
           id?: string;
@@ -121,6 +126,7 @@ export type Database = {
           phone?: string | null;
           preferred_session?: string | null;
           role?: Database['public']['Enums']['user_role'];
+          subjects?: string[];
           timezone?: string;
         };
         Relationships: [];
@@ -146,6 +152,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      get_tutors: {
+        Args: never;
+        Returns: { id: string; display_name: string | null; bio: string | null; subjects: string[] }[];
       };
       cancel_booking: { Args: { p_booking_id: string }; Returns: undefined };
       delete_slot: { Args: { p_slot_id: string }; Returns: undefined };

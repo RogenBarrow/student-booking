@@ -1,0 +1,77 @@
+<script>
+    import { enhance } from '$app/forms';
+    import AppHeader from '$lib/component/AppHeader.svelte';
+    import { MAX_SUBJECTS, SUBJECTS } from '$lib/subjects.js';
+
+    const { data, form } = $props();
+
+    let otherSubjects = $state('');
+    let saving = $state(false);
+
+    // Subjects the tutor typed in earlier get their own box next to the standard ones.
+    const options = $derived([...SUBJECTS, ...data.subjects.filter((subject) => !SUBJECTS.includes(subject))]);
+</script>
+
+<svelte:head>
+    <title>Your profile</title>
+</svelte:head>
+
+<AppHeader displayName={data.displayName} subtitle="This is how students get to know you." tutorNav />
+
+<main class="mx-auto max-w-6xl px-4 pb-12 -mt-14">
+    <section class="card max-w-3xl">
+        <h2 class="text-2xl mb-5">Your profile</h2>
+
+        {#if data.message}
+            <p class="notice notice-error mb-5" role="alert">{data.message}</p>
+        {/if}
+
+        <form
+            method="POST"
+            class="flex flex-col gap-6"
+            use:enhance={() => {
+                saving = true;
+                return async ({ result, update }) => {
+                    await update({ reset: false });
+                    if (result.type === 'success') otherSubjects = '';
+                    saving = false;
+                };
+            }}
+        >
+            <div>
+                <label class="label" for="display_name">Name students see</label>
+                <input class="field" type="text" id="display_name" name="display_name" autocomplete="name"
+                    maxlength={data.maxNameLength} value={data.displayName ?? ''} required>
+            </div>
+
+            <fieldset>
+                <legend class="label">Subjects you teach <span class="font-semibold text-muted">(up to {MAX_SUBJECTS})</span></legend>
+                <div class="flex flex-wrap gap-2">
+                    {#each options as subject (subject)}
+                        <label class="flex min-h-11 items-center gap-2 rounded-2xl border-2 border-grape/30 bg-mist px-4 font-bold cursor-pointer
+                            hover:border-grape/60 has-checked:border-sun-dark has-checked:bg-sun has-focus-visible:outline-3 has-focus-visible:outline-grape">
+                            <input class="size-4 accent-ink" type="checkbox" name="subjects" value={subject} checked={data.subjects.includes(subject)}>
+                            {subject}
+                        </label>
+                    {/each}
+                </div>
+                <label class="label mt-4" for="other_subjects">Something else? <span class="font-semibold text-muted">(separate with commas)</span></label>
+                <input class="field" type="text" id="other_subjects" name="other_subjects" bind:value={otherSubjects}>
+            </fieldset>
+
+            <div>
+                <label class="label" for="bio">About you <span class="font-semibold text-muted">(optional)</span></label>
+                <textarea class="field py-3" id="bio" name="bio" rows="5" maxlength={data.maxBioLength} aria-describedby="bio-hint" value={data.bio}></textarea>
+                <p id="bio-hint" class="mt-1.5 text-sm text-muted">How do you teach? What do you enjoy? Up to {data.maxBioLength} characters.</p>
+            </div>
+
+            <p class="text-muted wrap-break-word">You sign in as {data.email}. Students can't see your email.</p>
+
+            {#if form?.message}
+                <p class="notice {form.success ? 'notice-success' : 'notice-error'}" role={form.success ? 'status' : 'alert'}>{form.message}</p>
+            {/if}
+
+            <button class="btn btn-primary self-start" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save profile'}</button>
+        </form>
+    </section>
+</main>

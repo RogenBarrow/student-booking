@@ -41,7 +41,7 @@
         </form>
     {:else if !confirming}
         <div class="mt-4">
-            <StudentDetails student={item.student} />
+            <StudentDetails student={item.student} sessionType={item.sessionType} />
         </div>
         <button class="btn btn-danger mt-5" type="button" onclick={() => (confirming = true)}>Cancel session</button>
     {:else}

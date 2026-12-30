@@ -58,7 +58,7 @@
                 <p class="font-bold">{formatTime(nextSession.start, data.timezone)} – {formatTime(nextSession.end, data.timezone)}</p>
                 <button type="button" class="btn btn-outline mt-4" onclick={() => (openItem = nextSession)}>Manage session</button>
             </div>
-            <StudentDetails student={nextSession.student} />
+            <StudentDetails student={nextSession.student} sessionType={nextSession.sessionType} />
         </section>
     {:else if !data.message}
         <section class="card">

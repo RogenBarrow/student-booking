@@ -1,6 +1,8 @@
 <script>
   import { enhance } from '$app/forms';
   import AuthLayout from '$lib/component/AuthLayout.svelte';
+  import { SESSION_TYPES } from '$lib/sessionTypes.js';
+
   const { form } = $props();
 
   let timezone = $state('');
@@ -35,11 +37,10 @@
     </div>
 
     <fieldset class="col-span-2">
-      <legend class="label">Where do you want to learn?</legend>
+      <legend class="label">How do you want to learn?</legend>
       <div class="grid grid-cols-2 gap-3">
-        {#each [{ value: 'online', label: 'Online' }, { value: 'on_location', label: 'On location' }] as option, i}
-          <label class="flex min-h-12 items-center gap-3 rounded-2xl border-2 border-grape/30 bg-mist px-4 font-bold cursor-pointer
-            hover:border-grape/60 has-checked:border-grape has-checked:bg-white has-focus-visible:outline-3 has-focus-visible:outline-grape">
+        {#each SESSION_TYPES as option, i}
+          <label class="choice">
             <input class="size-5 accent-grape" type="radio" name="preferred_session" value={option.value} checked={i === 0} />
             {option.label}
           </label>

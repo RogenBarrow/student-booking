@@ -91,16 +91,17 @@ const emailTemplate = ({ heading, intro, when, outro, headerColor, headingColor,
 </body>
 </html>`;
 
-/** @param {{ to: string | null | undefined, when: string }} params */
-export const sendConfirmationEmail = async ({ to, when }) => {
+/** @param {{ to: string | null | undefined, when: string, sessionType: string }} params */
+export const sendConfirmationEmail = async ({ to, when, sessionType }) => {
+    const kind = sessionType === 'online' ? 'online' : 'in-person';
     return sendBestEffort({
         from: env.MAILTRAP_FROM,
         to: to ?? undefined,
         subject: 'Your session is booked',
-        text: `You're booked!\n\nYour session is on ${when}.\n\nSee you then!`,
+        text: `You're booked!\n\nYour ${kind} session is on ${when}.\n\nSee you then!`,
         html: emailTemplate({
             heading: "You're booked!",
-            intro: 'Your session is all set for:',
+            intro: `Your ${kind} session is all set for:`,
             when,
             outro: 'See you then!',
             headerColor: COLORS.grape,

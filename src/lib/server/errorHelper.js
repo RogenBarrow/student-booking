@@ -13,6 +13,9 @@ export const toBookingErrorHelper = (message, fallback = 'Could not complete boo
     if (lowercaseMessage.includes('not available') || lowercaseMessage.includes('unique')) {
         return 'This slot is no longer available.';
     }
+    if (lowercaseMessage.includes('type not offered')) {
+        return "This tutor doesn't offer that kind of session. Please choose the other one.";
+    }
     if (lowercaseMessage.includes('already cancelled')) {
         return 'This booking has already been cancelled.';
     }

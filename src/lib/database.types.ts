@@ -44,6 +44,7 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
+          session_type: string | null;
           slot_id: string;
           status: Database['public']['Enums']['booking_status'];
           student_id: string;
@@ -52,6 +53,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           id?: string;
+          session_type?: string | null;
           slot_id: string;
           status?: Database['public']['Enums']['booking_status'];
           student_id: string;
@@ -60,6 +62,7 @@ export type Database = {
         Update: {
           created_at?: string;
           id?: string;
+          session_type?: string | null;
           slot_id?: string;
           status?: Database['public']['Enums']['booking_status'];
           student_id?: string;
@@ -95,11 +98,13 @@ export type Database = {
           bio: string | null;
           display_name: string | null;
           email: string | null;
+          photo_path: string | null;
           id: string;
           notes: string | null;
           phone: string | null;
           preferred_session: string | null;
           role: Database['public']['Enums']['user_role'];
+          session_types: string[];
           subjects: string[];
           timezone: string;
         };
@@ -108,11 +113,13 @@ export type Database = {
           bio?: string | null;
           display_name?: string | null;
           email?: string | null;
+          photo_path?: string | null;
           id: string;
           notes?: string | null;
           phone?: string | null;
           preferred_session?: string | null;
           role?: Database['public']['Enums']['user_role'];
+          session_types?: string[];
           subjects?: string[];
           timezone: string;
         };
@@ -121,11 +128,13 @@ export type Database = {
           bio?: string | null;
           display_name?: string | null;
           email?: string | null;
+          photo_path?: string | null;
           id?: string;
           notes?: string | null;
           phone?: string | null;
           preferred_session?: string | null;
           role?: Database['public']['Enums']['user_role'];
+          session_types?: string[];
           subjects?: string[];
           timezone?: string;
         };
@@ -137,10 +146,11 @@ export type Database = {
     };
     Functions: {
       book_slot: {
-        Args: { p_slot_id: string };
+        Args: { p_slot_id: string; p_session_type?: string };
         Returns: {
           created_at: string;
           id: string;
+          session_type: string | null;
           slot_id: string;
           status: Database['public']['Enums']['booking_status'];
           student_id: string;
@@ -155,7 +165,7 @@ export type Database = {
       };
       get_tutors: {
         Args: never;
-        Returns: { id: string; display_name: string | null; bio: string | null; subjects: string[] }[];
+        Returns: { id: string; display_name: string | null; bio: string | null; subjects: string[]; photo_path: string | null; session_types: string[] }[];
       };
       cancel_booking: { Args: { p_booking_id: string }; Returns: undefined };
       delete_slot: { Args: { p_slot_id: string }; Returns: undefined };

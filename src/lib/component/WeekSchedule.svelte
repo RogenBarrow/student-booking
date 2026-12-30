@@ -2,6 +2,7 @@
     import { parseDate } from '@internationalized/date';
     import { ChevronLeft, ChevronRight, Plus } from 'lucide-svelte';
     import { daysBetween, formatDay, formatShortDay, formatTime, formatWeekday } from '$lib/dateTime.js';
+    import { sessionLabel } from '$lib/sessionTypes.js';
 
     // Seven days at a time, starting today, so no space is lost on days that are over.
     // Side by side on a wide screen, stacked on a phone.
@@ -66,6 +67,7 @@
                                     {item.student ? 'bg-grape text-white hover:bg-grape-dark' : 'bg-sun text-ink hover:bg-sun-dark'}">
                                 <span class="font-extrabold wrap-anywhere line-clamp-2 lg:max-xl:text-sm">{item.name}</span>
                                 <span class="block text-sm font-bold">{formatTime(item.start, timezone)} <span class="lg:hidden">– {formatTime(item.end, timezone)}</span></span>
+                                {#if item.sessionType}<span class="block text-sm font-bold">{sessionLabel(item.sessionType)}</span>{/if}
                             </button>
                         </li>
                     {/each}

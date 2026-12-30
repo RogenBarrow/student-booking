@@ -1,4 +1,5 @@
 import { fail, redirect } from "@sveltejs/kit";
+import { sessionLabel } from "$lib/sessionTypes.js";
 
 export const actions = {
     default: async ({request, locals, url}) => {
@@ -23,7 +24,7 @@ export const actions = {
         if (!Number.isInteger(age) || age < 1 || age > 120) {
             return fail(400, { message: 'Please enter a valid age' })
         }
-        if (!['online', 'on_location'].includes(preferredSession)) {
+        if (!sessionLabel(preferredSession)) {
             return fail(400, { message: 'Please choose a preferred session' })
         }
 

@@ -5,6 +5,8 @@ import { fail } from "@sveltejs/kit";
 import { isUUID } from "$lib/server/uuidValidator.js";
 import { sendConfirmationEmail } from "$lib/server/mail.js";
 import { formatSlot } from "$lib/dateTime.js";
+import { photoUrl } from "$lib/server/photos.js";
+import { sessionLabel } from "$lib/sessionTypes.js";
 
 
 export const load = async ( {locals, url }) => {
@@ -32,27 +34,38 @@ export const load = async ( {locals, url }) => {
    const { data: slots, error } = await slotsQuery;
 
     if (error) {
-        return { ...viewer, slots: [], bookings: [], tutors: [], message: toBookingErrorHelper(error.message, 'Could not load available slots. Please refresh the page.') };
+        return { ...viewer, preferredSession: null, slots: [], bookings: [], tutors: [], message: toBookingErrorHelper(error.message, 'Could not load available slots. Please refresh the page.') };
     }    
+
+    // Loaded before the bookings, so a problem there can't hide the tutors. If the tutors
+    // themselves fail to load, the page shows all open slots and booking still works.
+    const { data: tutorRows, error: tutorsError } = await locals.supabase.rpc('get_tutors');
+    if (tutorsError) console.error('Could not load tutors:', tutorsError.message);
+    const tutors = (tutorRows ?? []).map(({ photo_path, ...tutor }) => ({ ...tutor, photoUrl: photoUrl(locals.supabase, photo_path) }));
+
+    // The answer from signup is a good first choice. Google signups never gave one.
+    const { data: preference } = await locals.supabase
+    .from('profiles')
+    .select('preferred_session')
+    .eq('id', profile.id)
+    .single();
+
+    const choices = { slots: slots ?? [], tutors, preferredSession: preference?.preferred_session ?? null };
 
     const { data: bookings, error: bookingError } = await locals.supabase
     .from('bookings')
     // !inner drops bookings whose slot doesn't match the end_time filter below
-    .select('id, status, tutor_id, availability_slots!inner(start_time, end_time)')
+    .select('id, status, tutor_id, session_type, availability_slots!inner(start_time, end_time)')
     .eq('student_id', profile.id)
     .neq('status', 'cancelled')
     .gte('availability_slots.end_time', new Date().toISOString())
     .order('availability_slots(start_time)', { ascending: true });
 
     if (bookingError) {
-        return { ...viewer, slots: slots ?? [], bookings: [], tutors: [], message: toBookingErrorHelper(bookingError.message, 'Could not load your bookings. Please refresh the page.') };
+        return { ...viewer, ...choices, bookings: [], message: toBookingErrorHelper(bookingError.message, 'Could not load your bookings. Please refresh the page.') };
     }    
 
-    // Names and subjects are a nice extra: if they fail to load, booking still works.
-    const { data: tutors, error: tutorsError } = await locals.supabase.rpc('get_tutors');
-    if (tutorsError) console.error('Could not load tutors:', tutorsError.message);
-
-    return { ...viewer, slots: slots ?? [], bookings: bookings ?? [], tutors: tutors ?? [], message: '' };
+    return { ...viewer, ...choices, bookings: bookings ?? [], message: '' };
 
 
 };
@@ -70,6 +83,11 @@ export const actions = {
             return fail(400, { message: 'Invalid slot id.'});
         }
 
+        const sessionType = String(form.get('session_type') ?? '');
+        if (!sessionLabel(sessionType)) {
+            return fail(400, { message: 'Please choose online or in person.' });
+        }
+
         const { data: slot, error: slotError } = await locals.supabase
         .from('availability_slots')
         .select('start_time, end_time')
@@ -80,7 +98,8 @@ export const actions = {
         }
 
         const { error } = await locals.supabase.rpc('book_slot', {
-            p_slot_id: slotId
+            p_slot_id: slotId,
+            p_session_type: sessionType // book_slot checks that this tutor offers it
         });
 
         if (error) {
@@ -89,7 +108,8 @@ export const actions = {
 
         await sendConfirmationEmail({
             to: profile.email,
-            when: formatSlot(slot.start_time, slot.end_time, profile.timezone)
+            when: formatSlot(slot.start_time, slot.end_time, profile.timezone),
+            sessionType
         });
 
         return { success: true, message: 'Booking confirmed' };

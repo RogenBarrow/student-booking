@@ -26,7 +26,7 @@ bookings. Both sides get transactional emails.
 - Email/password signup with email confirmation, Google OAuth ([src/routes/signup/+page.server.js](src/routes/signup/+page.server.js), [src/routes/+page.svelte](src/routes/+page.svelte))
 - Session handling: SSR Supabase client in [src/hooks.server.js](src/hooks.server.js), cookie session validated against `auth.getUser()` on every request
 - Auth guards: `getSessionOrNull` / `requireSession` / `requireRole` in [src/lib/server/auth.js](src/lib/server/auth.js) — used consistently in every server action
-- Student booking flow: browse open slots, book via `book_slot` RPC, cancel via `cancel_booking` RPC, confirmation email ([src/routes/book/+page.server.js](src/routes/book/+page.server.js))
+- Student booking flow: choose a tutor, see that tutor's open slots, book via `book_slot` RPC, cancel via `cancel_booking` RPC, confirmation email ([src/routes/book/+page.server.js](src/routes/book/+page.server.js))
 - Tutor schedule: next session, 7 days at a glance, add up to 8 slots in a row, delete slot, cancel booking + cancellation email ([src/routes/tutor/+page.server.js](src/routes/tutor/+page.server.js))
 - Role-based redirect after login/callback (tutor → `/tutor`, student → `/book`)
 - Styled HTML emails ([src/lib/server/mail.js](src/lib/server/mail.js))
@@ -46,12 +46,31 @@ with real accounts.
 - Tutor role is assigned manually via SQL; signup always creates a student
 
 ### Tutor profiles
-Tutors edit their name, subjects and "about you" text on `/tutor/profile`. Students see
-these on each open slot. The suggested subjects are in [src/lib/subjects.js](src/lib/subjects.js);
+Tutors edit their photo, name, subjects and "about you" text on `/tutor/profile`. Students see
+these when they choose a tutor on `/book`. The suggested subjects are in [src/lib/subjects.js](src/lib/subjects.js);
 tutors can add their own. Subjects belong to the tutor, not to a single slot.
 Students read them through the `get_tutors` function, never from `profiles` directly: RLS
 hides rows, not columns, so a "students can read tutors" policy would also expose emails.
 The database part (`20261230185423_tutor_profiles.sql`) is already applied to Supabase.
+
+### Online or in person
+Tutors choose what they offer on `/tutor/profile` (`profiles.session_types`); students pick one when
+they book (`bookings.session_type`). `book_slot` refuses a type the tutor doesn't offer. The values are
+`online` and `on_location`, the same as `profiles.preferred_session` from signup, which only preselects
+the choice. Labels live in [src/lib/sessionTypes.js](src/lib/sessionTypes.js).
+The database part (`20261230211757_session_types.sql`) is already applied to Supabase.
+
+### Tutor photos
+The browser cuts the photo to a 640x640 JPEG before sending it ([src/lib/photo.js](src/lib/photo.js)):
+the server accepts at most 512 KB per request, and redrawing removes hidden data such as GPS.
+Files live in the public Supabase bucket `tutor-photos`, one folder per tutor. Public means
+anyone with a photo's address can open it. `profiles.photo_path` holds the path, not the full address.
+The database part (`20261230210309_tutor_photos.sql`) is already applied to Supabase.
+
+### Choosing a tutor
+`/book` lists all tutors, soonest open time first. The chosen tutor is in the address
+(`/book?tutor=<id>`), so the back button works. It only filters what is shown; `book_slot`
+still decides what can be booked. If the tutors can't be loaded, all open slots are shown.
 
 ### Tutor schedule page
 [WeekSchedule.svelte](src/lib/component/WeekSchedule.svelte) shows 7 days from today, not a
@@ -75,7 +94,7 @@ Site URL there from localhost to the live address.
 Bold and playful, for teens 13-17. Colours, fonts and the shared classes (`btn`, `card`,
 `field`, `notice`) live in [src/app.css](src/app.css); change them there, not per page.
 `AuthLayout.svelte` frames login and signup, `AppHeader.svelte` the logged-in pages.
-Photos are decorative stock images, not user uploads; see
+The photos on login and signup are decorative stock images; see
 [src/lib/assets/photos/README.md](src/lib/assets/photos/README.md).
 
 ### Time handling (decision)

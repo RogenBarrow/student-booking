@@ -1,14 +1,13 @@
 <script>
-    /** @type {{ student: { age: number | null, phone: string | null, preferred_session: string | null, notes: string | null } }} */
-    const { student } = $props();
+    import { sessionLabel } from '$lib/sessionTypes.js';
 
-    /** @type {Record<string, string>} */
-    const SESSION_LABELS = { online: 'Online', on_location: 'On location' };
+    /** @type {{ student: import('$lib/schedule.js').Student, sessionType: string | null }} */
+    const { student, sessionType } = $props();
 </script>
 
 <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
     <dt class="text-muted">Session</dt>
-    <dd>{SESSION_LABELS[student.preferred_session ?? ''] ?? 'Not given'}</dd>
+    <dd>{sessionLabel(sessionType) ?? 'Not given'}</dd>
     <dt class="text-muted">Phone</dt>
     <dd>
         {#if student.phone}

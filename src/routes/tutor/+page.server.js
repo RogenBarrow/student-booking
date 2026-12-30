@@ -26,7 +26,7 @@ export const load = async ( {locals }) => {
 
     const { data: booking, error: bookingError } = await locals.supabase
     .from('bookings')
-    .select('id, slot_id, status, profiles!bookings_student_id_fkey(display_name, email, age, phone, preferred_session, notes), availability_slots!inner(start_time, end_time)')
+    .select('id, slot_id, status, session_type, profiles!bookings_student_id_fkey(display_name, email, age, phone, preferred_session, notes), availability_slots!inner(start_time, end_time)')
     .eq('tutor_id', profile.id)
     .neq('status', 'cancelled')
     .gte('availability_slots.end_time', nowIso)

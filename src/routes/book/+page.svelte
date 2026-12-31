@@ -66,7 +66,7 @@
 
 <TimezoneSync userId={data.userId} timezone={data.timezone} />
 
-<AppHeader displayName={data.displayName} subtitle="Ready to learn something new?" />
+<AppHeader displayName={data.displayName} subtitle="Ready to learn something new?" isAdmin={data.isAdmin} />
 
 <main class="mx-auto max-w-6xl px-4 pb-12 -mt-14 flex flex-col gap-5">
     {#if form?.message}

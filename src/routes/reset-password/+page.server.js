@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { getSessionOrNull, homePathFor } from '$lib/server/auth.js';
+import { homePathFor } from '$lib/homePath.js';
+import { getSessionOrNull } from '$lib/server/auth.js';
 
 const MIN_PASSWORD_LENGTH = 6; // Supabase's default minimum
 
@@ -68,10 +69,10 @@ export const actions = {
 
         const { data: profile } = await locals.supabase
             .from('profiles')
-            .select('role')
+            .select('role, tutor_request')
             .eq('id', user.id)
             .single();
 
-        return { success: true, message: 'Your new password is saved.', home: homePathFor(profile?.role) };
+        return { success: true, message: 'Your new password is saved.', home: homePathFor(profile) };
     }
 };

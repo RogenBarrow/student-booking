@@ -28,7 +28,7 @@ bookings. Both sides get transactional emails.
 - Auth guards: `getSessionOrNull` / `requireSession` / `requireRole` in [src/lib/server/auth.js](src/lib/server/auth.js) — used consistently in every server action
 - Student booking flow: choose a tutor, see that tutor's open slots, book via `book_slot` RPC, cancel via `cancel_booking` RPC, confirmation email ([src/routes/book/+page.server.js](src/routes/book/+page.server.js))
 - Tutor schedule: next session, 7 days at a glance, add up to 8 slots in a row, delete slot, cancel booking + cancellation email ([src/routes/tutor/+page.server.js](src/routes/tutor/+page.server.js))
-- Role-based redirect after login/callback (tutor → `/tutor`, student → `/book`)
+- Role-based redirect after login/callback with `homePathFor` ([src/lib/homePath.js](src/lib/homePath.js)): tutor → `/tutor`, waiting tutor → `/pending`, student → `/book`
 - Styled HTML emails ([src/lib/server/mail.js](src/lib/server/mail.js))
 - Docker build with runtime env vars (all env imports are `$env/dynamic/*`)
 
@@ -41,9 +41,10 @@ with real accounts.
 - `profiles`: created by the `handle_new_user` trigger on `auth.users`, never by the app
 - `availability_slots`: status open|closed. Overlaps blocked by the `no_overlap` constraint
 - `bookings`: status booked|cancelled. Written only through RPCs
-- RPCs: `book_slot`, `cancel_booking`, `delete_slot`. All `SECURITY DEFINER`, so each
+- `admins`: who may approve tutors. Add someone with SQL only (see the `tutor_requests` migration)
+- RPCs: `book_slot`, `cancel_booking`, `delete_slot`, and the tutor request ones. All `SECURITY DEFINER`, so each
   one must check `auth.uid()` itself
-- Tutor role is assigned manually via SQL; signup always creates a student
+- Signup always creates a student. Tutors get their role from an admin, see "Becoming a tutor"
 
 ### Tutor profiles
 Tutors edit their photo, name, subjects and "about you" text on `/tutor/profile`. Students see
@@ -97,6 +98,12 @@ It works on any device, but only with our template,
 the Supabase dashboard. The default template still works, in the same browser only.
 Supabase sends both emails through custom SMTP (Mailtrap), not `mail.js`. At launch, change the
 Site URL there from localhost to the live address.
+
+### Becoming a tutor (decision)
+Tutors see students' phone, age and notes, and our students are teens, so an admin approves every
+tutor. Signing up as a tutor creates a student with `profiles.tutor_request = 'pending'`; all rules
+check `role = 'tutor'`, so they can't do anything extra while they wait on `/pending`. Admins approve or
+decline on `/admin`. Google signups are always students.
 
 ### Confirming an account
 Works the same way: the email → `/auth/callback` → `/confirm`, which sends the code by itself as soon
@@ -192,7 +199,7 @@ The assistant's job is *senior dev mentor*, not code generator. That means:
 5. For DB work: `supabase/migrations/`.
 
 ### Project conventions to preserve
-- Every server action starts with `requireRole({ locals, role })`.
+- Every server action starts with `requireRole({ locals, role })`, or `requireAdmin` / `requireProfile`.
 - IDs from forms are validated with `isUUID` before any query.
 - Mutations that need to bypass RLS go through RPCs, not direct table writes.
 - User-facing errors go through a helper, never raw Postgres messages.

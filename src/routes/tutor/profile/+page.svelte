@@ -26,7 +26,7 @@
     <title>Your profile · {APP_NAME}</title>
 </svelte:head>
 
-<AppHeader displayName={data.displayName} subtitle="This is how students get to know you." tutorNav />
+<AppHeader displayName={data.displayName} subtitle="This is how students get to know you." tutorNav isAdmin={data.isAdmin} />
 
 <main class="mx-auto max-w-6xl px-4 pb-12 -mt-14">
     <section class="card max-w-3xl">

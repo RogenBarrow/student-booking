@@ -39,7 +39,7 @@
 
 <TimezoneSync userId={data.userId} timezone={data.timezone} />
 
-<AppHeader displayName={data.displayName} subtitle="Here's your teaching schedule." tutorNav />
+<AppHeader displayName={data.displayName} subtitle="Here's your teaching schedule." tutorNav isAdmin={data.isAdmin} />
 
 <main class="mx-auto max-w-6xl px-4 pb-12 -mt-14 flex flex-col gap-5">
     <!-- Always on the page, so screen readers notice when a message appears in it. -->

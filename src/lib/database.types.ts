@@ -8,6 +8,20 @@ export type Database = {
   };
   public: {
     Tables: {
+      admins: {
+        Row: { user_id: string };
+        Insert: { user_id: string };
+        Update: { user_id?: string };
+        Relationships: [
+          {
+            foreignKeyName: 'admins_user_id_fkey';
+            columns: ['user_id'];
+            isOneToOne: true;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          }
+        ];
+      };
       availability_slots: {
         Row: {
           end_time: string;
@@ -109,6 +123,7 @@ export type Database = {
           video_link: string | null;
           meeting_address: string | null;
           timezone: string;
+          tutor_request: string | null;
         };
         Insert: {
           age?: number | null;
@@ -126,6 +141,7 @@ export type Database = {
           video_link?: string | null;
           meeting_address?: string | null;
           timezone: string;
+          tutor_request?: string | null;
         };
         Update: {
           age?: number | null;
@@ -143,6 +159,7 @@ export type Database = {
           video_link?: string | null;
           meeting_address?: string | null;
           timezone?: string;
+          tutor_request?: string | null;
         };
         Relationships: [];
       };
@@ -177,6 +194,12 @@ export type Database = {
         Args: never;
         Returns: { id: string; display_name: string | null; bio: string | null; subjects: string[]; photo_path: string | null; session_types: string[] }[];
       };
+      get_tutor_requests: {
+        Args: never;
+        Returns: { id: string; display_name: string | null; email: string; phone: string | null; age: number | null; notes: string | null; tutor_request: string; created_at: string }[];
+      };
+      review_tutor_request: { Args: { p_user_id: string; p_approve: boolean }; Returns: string };
+      withdraw_tutor_request: { Args: never; Returns: undefined };
       cancel_booking: { Args: { p_booking_id: string }; Returns: undefined };
       delete_slot: { Args: { p_slot_id: string }; Returns: undefined };
     };

@@ -6,13 +6,19 @@
     import logo from '$lib/assets/logo/logo-on-purple.svg';
     import { supabase } from '$lib/supabaseClient';
 
-    /** @type {{ displayName: string | null, subtitle: string, tutorNav?: boolean }} */
-    const { displayName, subtitle, tutorNav = false } = $props();
+    /** @type {{ displayName: string | null, subtitle: string, tutorNav?: boolean, isAdmin?: boolean }} */
+    const { displayName, subtitle, tutorNav = false, isAdmin = false } = $props();
 
     const TUTOR_LINKS = [
         { href: '/tutor', label: 'Schedule' },
         { href: '/tutor/profile', label: 'Profile' }
     ];
+
+    // Students have one page, so they only need links when they are an admin as well.
+    const links = $derived([
+        ...(tutorNav ? TUTOR_LINKS : isAdmin ? [{ href: '/book', label: 'Book' }] : []),
+        ...(isAdmin ? [{ href: '/admin', label: 'New tutors' }] : [])
+    ]);
 
     // Without a real name the profile falls back to the email address, and
     // "Hey sam@example.com!" is not much of a greeting.
@@ -42,9 +48,9 @@
         </div>
         <h1 class="text-4xl sm:text-5xl wrap-break-word">Hey {greetingName}!</h1>
         <p class="mt-2 text-lg font-semibold text-white/90">{subtitle}</p>
-        {#if tutorNav}
-            <nav class="mt-4 flex gap-2" aria-label="Tutor pages">
-                {#each TUTOR_LINKS as link}
+        {#if links.length > 0}
+            <nav class="mt-4 flex flex-wrap gap-2" aria-label="Pages">
+                {#each links as link}
                     {@const current = page.url.pathname === link.href}
                     <a href={link.href} aria-current={current ? 'page' : undefined}
                         class="btn focus-visible:outline-white {current ? 'bg-sun text-ink' : 'bg-white/15 text-white hover:bg-white/25'}">{link.label}</a>

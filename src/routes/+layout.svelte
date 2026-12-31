@@ -8,7 +8,7 @@
 	const { children } = $props();
 
 	/** @param {import('@sveltejs/kit').NavigationTarget | null} target */
-	const isTutorPage = (target) => target?.url.pathname.startsWith('/tutor');
+	const isWorkPage = (target) => /^\/(tutor|admin)/.test(target?.url.pathname ?? '');
 
 	// Fades from one student page to the next. This runs once the next page has loaded,
 	// so it never holds up loading. Browsers that can't do it just switch pages.
@@ -16,7 +16,7 @@
 	// filtering tutors, use quickFade instead.
 	onNavigate((navigation) => {
 		if (!document.startViewTransition || prefersReducedMotion.current) return;
-		if (isTutorPage(navigation.from) || isTutorPage(navigation.to)) return;
+		if (isWorkPage(navigation.from) || isWorkPage(navigation.to)) return;
 		if (navigation.from?.url.pathname === navigation.to?.url.pathname) return;
 
 		return new Promise((resolve) => {

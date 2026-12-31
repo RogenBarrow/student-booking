@@ -20,7 +20,7 @@ export const load = async ( {locals, url }) => {
 
    const { startIso, endIso } = bookingFallback({ start, end });
 
-   const viewer = { userId: profile.id, timezone: profile.timezone, displayName: profile.display_name };
+   const viewer = { userId: profile.id, timezone: profile.timezone, displayName: profile.display_name, isAdmin: profile.isAdmin };
 
    let slotsQuery = locals.supabase
     .from('availability_slots')

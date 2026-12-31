@@ -9,7 +9,7 @@ import { fail } from '@sveltejs/kit';
 export const load = async ( {locals }) => {
    
     const { profile } = await requireRole({ locals, role: 'tutor' });
-    const viewer = { userId: profile.id, timezone: profile.timezone, displayName: profile.display_name };
+    const viewer = { userId: profile.id, timezone: profile.timezone, displayName: profile.display_name, isAdmin: profile.isAdmin };
     const nowIso = new Date().toISOString();
 
     // Both at once, so the page only waits for the slowest of the two.

@@ -23,6 +23,7 @@ export const load = async ({ locals }) => {
 
     return {
         displayName: profile.display_name,
+        isAdmin: profile.isAdmin,
         email: profile.email,
         bio: data?.bio ?? '',
         subjects: data?.subjects ?? [],

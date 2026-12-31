@@ -1,4 +1,5 @@
 import { error, redirect } from "@sveltejs/kit";
+import { homePathFor } from "$lib/homePath.js";
 import { safeTimeZone } from "$lib/dateTime.js";
 
 /**
@@ -28,28 +29,47 @@ export const requireSession = async ({ locals }) => {
 };
 
 /**
- * The page each role lands on after signing in.
+ * The signed-in person's own profile, whatever their role.
  *
- * @param {'student' | 'tutor' | null | undefined} role
+ * @param {{ locals: App.Locals }} params
  */
-export const homePathFor = (role) => (role === 'tutor' ? '/tutor' : '/book');
+export const requireProfile = async ({ locals }) => {
+   const session = await requireSession({ locals });
+
+   const { data, error: profileError } = await locals.supabase
+     .from('profiles')
+     // `admins` has a row for admins only, and people can only see their own.
+     .select('id, role, timezone, email, display_name, tutor_request, admins(user_id)')
+     .eq('id', session.user.id)
+     .single();
+
+   if (profileError || !data) throw error(403, 'Profile not found');
+
+   const { admins, ...profile } = data;
+   return { session, profile: { ...profile, timezone: safeTimeZone(profile.timezone), isAdmin: Boolean(admins?.user_id) } };
+};
 
 /**
  * @param {{ locals: App.Locals, role: 'student' | 'tutor' }} params
- * @returns {Promise<{ session: import('@supabase/supabase-js').Session, profile: { id: string, role: 'student' | 'tutor', timezone: string, email: string | null, display_name: string | null } }>}
  */
 export const requireRole = async ({ locals, role }) => {
-   const session = await requireSession({ locals });
- 
-   const { data: profile, error: profileError } = await locals.supabase
-     .from('profiles')
-     .select('id, role, timezone, email, display_name')
-     .eq('id', session.user.id)
-     .single();
- 
-   if (profileError || !profile) throw error(403, 'Profile not found');
+   const { session, profile } = await requireProfile({ locals });
+
+   // Someone who signed up as a tutor waits there until an admin approves them.
+   if (homePathFor(profile) === '/pending') throw redirect(303, '/pending');
    if (profile.role !== role) throw error(403, 'Forbidden');
- 
-   return { session, profile: { ...profile, timezone: safeTimeZone(profile.timezone) } };
+
+   return { session, profile };
 };
 
+/**
+ * @param {{ locals: App.Locals }} params
+ */
+export const requireAdmin = async ({ locals }) => {
+   const { session, profile } = await requireProfile({ locals });
+
+   // "Not found", so the page doesn't give away that it exists.
+   if (!profile.isAdmin) throw error(404, 'Not found');
+
+   return { session, profile };
+};

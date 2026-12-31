@@ -33,7 +33,7 @@
     </p>
   {:else}
     <h2 class="text-3xl">Confirm your account</h2>
-    <p class="mt-2 text-muted">Then you can start booking.</p>
+    <p class="mt-2 text-muted">Thanks for signing up!</p>
 
     <form
       bind:this={confirmForm}

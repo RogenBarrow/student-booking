@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { homePathFor } from '$lib/server/auth.js';
+import { homePathFor } from '$lib/homePath.js';
 
 // The "confirm your account" email leads here, through /auth/callback.
 export const load = async ({ url, setHeaders }) => {
@@ -28,10 +28,10 @@ export const actions = {
 
         const { data: profile } = await locals.supabase
             .from('profiles')
-            .select('role')
+            .select('role, tutor_request')
             .eq('id', data.user.id)
             .single();
 
-        throw redirect(303, homePathFor(profile?.role));
+        throw redirect(303, homePathFor(profile));
     }
 };

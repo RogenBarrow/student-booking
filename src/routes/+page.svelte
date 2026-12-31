@@ -3,6 +3,7 @@
   import { supabase } from '$lib/supabaseClient';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
+  import { homePathFor } from '$lib/homePath.js';
   import AuthLayout from '$lib/component/AuthLayout.svelte';
   import { quickFade } from '$lib/fade.js';
   import studentPhoto from '$lib/assets/photos/student.webp';
@@ -31,11 +32,11 @@
     }
     const { data: profile } = await supabase
     .from('profiles')
-    .select('role')
+    .select('role, tutor_request')
     .eq('id', user.id)
     .single();
     // Wait for the next page, so the button says "Signing in…" until it is there.
-    await goto(profile?.role === 'tutor' ? '/tutor' : '/book');
+    await goto(homePathFor(profile));
     loading = false;
 
   };

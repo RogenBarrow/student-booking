@@ -102,6 +102,7 @@ Site URL there from localhost to the live address.
 Bold and playful, for teens 13-17. Colours, fonts and the shared classes (`btn`, `card`,
 `field`, `notice`) live in [src/app.css](src/app.css); change them there, not per page.
 `AuthLayout.svelte` frames login and signup, `AppHeader.svelte` the logged-in pages.
+Both show the Easy Learning logo (the name for now) from [src/lib/assets/logo/](src/lib/assets/logo/).
 The photos on login and signup are decorative stock images; see
 [src/lib/assets/photos/README.md](src/lib/assets/photos/README.md).
 

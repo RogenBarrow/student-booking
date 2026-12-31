@@ -2,7 +2,8 @@
 	import { onNavigate } from '$app/navigation';
 	import { navigating } from '$app/state';
 	import { prefersReducedMotion } from 'svelte/motion';
-	import favicon from '$lib/assets/favicon.svg';
+	import iconPng from '$lib/assets/logo/icon.png';
+	import iconSvg from '$lib/assets/logo/icon.svg';
 	import "../app.css";
 	const { children } = $props();
 
@@ -28,7 +29,9 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<!-- The PNG is for browsers that can't show an SVG icon, such as older Safari. -->
+	<link rel="icon" href={iconPng} type="image/png" sizes="512x512" />
+	<link rel="icon" href={iconSvg} type="image/svg+xml" sizes="any" />
 </svelte:head>
 
 {#if navigating.to}

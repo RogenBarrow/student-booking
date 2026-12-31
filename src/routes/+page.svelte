@@ -58,7 +58,7 @@
 <AuthLayout heading="Book. Learn. Grow.">
   {#snippet photos()}
     <!-- Decorative, so alt is empty and screen readers skip them. -->
-    <div class="flex shrink-0 items-end lg:w-full lg:max-w-2xl lg:gap-6">
+    <div class="flex shrink-0 items-end lg:w-full lg:max-w-[min(42rem,72vh)] lg:gap-6">
       <img src={studentPhoto} alt="" width="720" height="960"
         class="motion-safe:animate-pop w-20 h-28 sm:w-28 sm:h-36 lg:w-1/2 lg:h-auto lg:aspect-[3/4] lg:min-w-0 object-cover rounded-full bg-coral border-4 lg:border-8 border-coral" />
       <img src={teacherPhoto} alt="" width="720" height="960"

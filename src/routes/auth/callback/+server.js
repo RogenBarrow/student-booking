@@ -4,11 +4,15 @@ import { homePathFor } from '$lib/server/auth.js';
 // The profile row is created by the handle_new_user trigger in the database,
 // for both email and Google signups, so there is nothing to insert here.
 export const GET = async ({ url, locals }) => {
-  // Password reset emails carry a one-time code that works on any device. Pass it on
-  // without using it: /reset-password checks it when the new password is saved.
+  // Our emails carry a one-time code that works on any device. Pass it on without
+  // using it: those pages check it when their form is sent.
   const tokenHash = url.searchParams.get('token_hash');
-  if (tokenHash && url.searchParams.get('type') === 'recovery') {
+  const type = url.searchParams.get('type');
+  if (tokenHash && type === 'recovery') {
     throw redirect(303, `/reset-password?token_hash=${encodeURIComponent(tokenHash)}`);
+  }
+  if (tokenHash && type === 'email') {
+    throw redirect(303, `/confirm?token_hash=${encodeURIComponent(tokenHash)}`);
   }
 
   const code = url.searchParams.get('code');

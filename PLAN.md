@@ -95,10 +95,14 @@ other devices. The code is not checked on opening, because email scanners open l
 It works on any device, but only with our template,
 [supabase/templates/reset-password.html](supabase/templates/reset-password.html), pasted into
 the Supabase dashboard. The default template still works, in the same browser only.
-The "confirm your account" email has a template to paste as well:
-[supabase/templates/confirm-signup.html](supabase/templates/confirm-signup.html).
 Supabase sends both emails through custom SMTP (Mailtrap), not `mail.js`. At launch, change the
 Site URL there from localhost to the live address.
+
+### Confirming an account
+Works the same way: the email → `/auth/callback` → `/confirm`, which sends the code by itself as soon
+as it opens in a browser. Its template is
+[supabase/templates/confirm-signup.html](supabase/templates/confirm-signup.html). With the default
+template the link only signs people in in the browser they signed up with.
 
 ### Look and feel (decision)
 Bold and playful, for teens 13-17. Colours, fonts and the shared classes (`btn`, `card`,

@@ -5,6 +5,7 @@
     import { enhance } from '$app/forms';
     import { ChevronLeft, ChevronRight } from 'lucide-svelte';
     import { dayInTimeZone, formatDay, formatTime } from '$lib/dateTime.js';
+    import { quickFade } from '$lib/fade.js';
     import { describeSessionTypes, SESSION_TYPES } from '$lib/sessionTypes.js';
 
     /**
@@ -112,24 +113,28 @@
             <p class="mb-6 font-bold">{describeSessionTypes(sessionTypes)}</p>
         {/if}
 
-        <div aria-live="polite">
-            <h3 class="text-xl mb-3">{formatDay(selectedDate.toString())}</h3>
-            {#if selectedSlots.length === 0}
-                <p class="text-muted">Nothing open this day. Try a yellow one.</p>
-            {:else}
-                <ul class="flex flex-col gap-3">
-                    {#each selectedSlots as slot (slot.id)}
-                        {@const start = formatTime(slot.start_time, timezone)}
-                        <li class="rounded-3xl bg-mist p-4 flex items-center justify-between gap-3">
-                            <p>
-                                <span class="block font-display text-2xl font-extrabold">{start}</span>
-                                <span class="text-muted">until {formatTime(slot.end_time, timezone)}</span>
-                            </p>
-                            <button type="submit" name="slot_id" value={slot.id} class="btn btn-primary" aria-label="Book {start} with {tutorName}">Book it</button>
-                        </li>
-                    {/each}
-                </ul>
-            {/if}
+        <div class="fade-stack" aria-live="polite">
+            {#key selectedDate.toString()}
+                <div transition:quickFade>
+                    <h3 class="text-xl mb-3">{formatDay(selectedDate.toString())}</h3>
+                    {#if selectedSlots.length === 0}
+                        <p in:quickFade class="text-muted">Nothing open this day. Try a yellow one.</p>
+                    {:else}
+                        <ul class="flex flex-col gap-3">
+                            {#each selectedSlots as slot (slot.id)}
+                                {@const start = formatTime(slot.start_time, timezone)}
+                                <li transition:quickFade class="rounded-3xl bg-mist p-4 flex items-center justify-between gap-3">
+                                    <p>
+                                        <span class="block font-display text-2xl font-extrabold">{start}</span>
+                                        <span class="text-muted">until {formatTime(slot.end_time, timezone)}</span>
+                                    </p>
+                                    <button type="submit" name="slot_id" value={slot.id} class="btn btn-primary" aria-label="Book {start} with {tutorName}">Book it</button>
+                                </li>
+                            {/each}
+                        </ul>
+                    {/if}
+                </div>
+            {/key}
         </div>
     </form>
 

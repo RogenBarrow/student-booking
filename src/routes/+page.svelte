@@ -3,6 +3,7 @@
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import AuthLayout from '$lib/component/AuthLayout.svelte';
+  import { quickFade } from '$lib/fade.js';
   import studentPhoto from '$lib/assets/photos/student.webp';
   import teacherPhoto from '$lib/assets/photos/teacher.webp';
 
@@ -22,8 +23,8 @@
     errorMessage = '';
     loading = true;
     const { data: { user }, error: err } = await supabase.auth.signInWithPassword({ email, password });
-    loading = false;
     if (err || !user) {
+      loading = false;
       errorMessage = err?.message ?? 'Could not sign in. Please try again.';
       return;
     }
@@ -32,7 +33,9 @@
     .select('role')
     .eq('id', user.id)
     .single();
-    goto(profile?.role === 'tutor' ? '/tutor' : '/book');
+    // Wait for the next page, so the button says "Signing in…" until it is there.
+    await goto(profile?.role === 'tutor' ? '/tutor' : '/book');
+    loading = false;
 
   };
 
@@ -77,7 +80,7 @@
     </div>
 
     {#if errorMessage}
-      <p class="notice notice-error" role="alert">{errorMessage}</p>
+      <p transition:quickFade class="notice notice-error" role="alert">{errorMessage}</p>
     {/if}
 
     <button class="btn btn-primary mt-2" type="submit" disabled={loading || !email || !password}>

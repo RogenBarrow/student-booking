@@ -1,6 +1,7 @@
 <script>
   import { enhance } from '$app/forms';
   import AuthLayout from '$lib/component/AuthLayout.svelte';
+  import { quickFade } from '$lib/fade.js';
 
   const { data, form } = $props();
 
@@ -54,7 +55,7 @@
       </label>
 
       {#if form?.message}
-        <p class="notice notice-error" role="alert">
+        <p transition:quickFade class="notice notice-error" role="alert">
           {form.message}
           {#if form.expired}
             <a href="/forgot-password" class="underline underline-offset-4">Get a new link</a>

@@ -2,6 +2,7 @@
   import { enhance } from '$app/forms';
   import { page } from '$app/state';
   import AuthLayout from '$lib/component/AuthLayout.svelte';
+  import { quickFade } from '$lib/fade.js';
 
   const { form } = $props();
 
@@ -33,9 +34,9 @@
     </div>
 
     {#if form?.message}
-      <p class="notice {form.success ? 'notice-success' : 'notice-error'}" role={form.success ? 'status' : 'alert'}>{form.message}</p>
+      <p transition:quickFade class="notice {form.success ? 'notice-success' : 'notice-error'}" role={form.success ? 'status' : 'alert'}>{form.message}</p>
     {:else if page.url.searchParams.get('error') === 'link'}
-      <p class="notice notice-error" role="alert">That reset link has expired. Enter your email to get a new one.</p>
+      <p transition:quickFade class="notice notice-error" role="alert">That reset link has expired. Enter your email to get a new one.</p>
     {/if}
 
     <button class="btn btn-primary mt-2" type="submit" disabled={sending}>

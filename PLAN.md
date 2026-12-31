@@ -77,7 +77,8 @@ The database part (`20261230210309_tutor_photos.sql`) is already applied to Supa
 ### Choosing a tutor
 `/book` lists all tutors, soonest open time first. The chosen tutor is in the address
 (`/book?tutor=<id>`), so the back button works. It only filters what is shown; `book_slot`
-still decides what can be booked. If the tutors can't be loaded, all open slots are shown.
+still decides what can be booked. The subject filter works the same way (`?subject=<name>`) and
+lists only subjects that a tutor teaches. If the tutors can't be loaded, all open slots are shown.
 
 ### Tutor schedule page
 [WeekSchedule.svelte](src/lib/component/WeekSchedule.svelte) shows 7 days from today, not a
@@ -103,6 +104,18 @@ Bold and playful, for teens 13-17. Colours, fonts and the shared classes (`btn`,
 `AuthLayout.svelte` frames login and signup, `AppHeader.svelte` the logged-in pages.
 The photos on login and signup are decorative stock images; see
 [src/lib/assets/photos/README.md](src/lib/assets/photos/README.md).
+
+### Loading speed
+The database is in Oregon (us-west-2), so every trip takes about 0.2 s from Curaçao. In a `load`
+function, run queries that don't need each other's answers together with `Promise.all`. Host the
+site in or near US West. `+layout.svelte` shows a thin loading bar between pages.
+
+### Fades
+Student pages cross-fade in 0.2 s, using the browser's View Transitions (`onNavigate` in
+`+layout.svelte`). It starts after the next page has loaded, so it adds no loading time. The browser
+ignores clicks during that fade, so changes within a page (filter, chosen tutor, day, sessions) use
+`quickFade` from [src/lib/fade.js](src/lib/fade.js) inside a `fade-stack` instead. Tutor pages don't
+fade, and neither does anything for people whose device asks for less motion.
 
 ### Time handling (decision)
 The database stores UTC. Everything is shown and entered in the person's profile
@@ -137,7 +150,7 @@ Good first Vitest targets: `dateTime.js`, `slots.js`, `schedule.js`, `bookingFal
 2. First tests (§3.2).
 3. Student profile page, which also covers Google signups (§3.3).
 4. Tutor emails, error page (§3.3).
-5. New features: filter slots by subject, recurring slots, reminder emails.
+5. New features: save the subject on a booking, recurring slots, reminder emails.
 
 ---
 

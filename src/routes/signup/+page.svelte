@@ -1,6 +1,7 @@
 <script>
   import { enhance } from '$app/forms';
   import AuthLayout from '$lib/component/AuthLayout.svelte';
+  import { quickFade } from '$lib/fade.js';
   import { SESSION_TYPES } from '$lib/sessionTypes.js';
 
   const { form } = $props();
@@ -63,7 +64,7 @@
     <input type="hidden" name="timezone" bind:value={timezone} />
 
     {#if form?.message}
-      <p class="col-span-2 notice {form.success ? 'notice-success' : 'notice-error'}" role={form.success ? 'status' : 'alert'}>{form.message}</p>
+      <p transition:quickFade class="col-span-2 notice {form.success ? 'notice-success' : 'notice-error'}" role={form.success ? 'status' : 'alert'}>{form.message}</p>
     {/if}
 
     <button class="btn btn-primary col-span-2 mt-2" type="submit">Create account</button>

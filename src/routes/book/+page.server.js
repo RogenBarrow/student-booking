@@ -31,41 +31,48 @@ export const load = async ( {locals, url }) => {
 
    if (endIso) slotsQuery = slotsQuery.lte('end_time', endIso);
 
-   const { data: slots, error } = await slotsQuery;
+    // None of these need each other's answer, so ask them all at once. One after the
+    // other, every trip to the database would add to the time the page takes to open.
+    const [
+        { data: slots, error },
+        { data: tutorRows, error: tutorsError },
+        { data: preference },
+        { data: bookings, error: bookingError },
+        { data: places, error: placesError }
+    ] = await Promise.all([
+        slotsQuery,
+        locals.supabase.rpc('get_tutors'),
+        locals.supabase
+            .from('profiles')
+            .select('preferred_session')
+            .eq('id', profile.id)
+            .single(),
+        locals.supabase
+            .from('bookings')
+            // !inner drops bookings whose slot doesn't match the end_time filter below
+            .select('id, status, tutor_id, session_type, availability_slots!inner(start_time, end_time)')
+            .eq('student_id', profile.id)
+            .neq('status', 'cancelled')
+            .gte('availability_slots.end_time', new Date().toISOString())
+            .order('availability_slots(start_time)', { ascending: true }),
+        locals.supabase.rpc('get_meeting_places')
+    ]);
 
     if (error) {
         return { ...viewer, preferredSession: null, slots: [], bookings: [], tutors: [], message: toBookingErrorHelper(error.message, 'Could not load available slots. Please refresh the page.') };
-    }    
+    }
 
-    // Loaded before the bookings, so a problem there can't hide the tutors. If the tutors
-    // themselves fail to load, the page shows all open slots and booking still works.
-    const { data: tutorRows, error: tutorsError } = await locals.supabase.rpc('get_tutors');
+    // If the tutors fail to load, the page shows all open slots and booking still works.
     if (tutorsError) console.error('Could not load tutors:', tutorsError.message);
     const tutors = (tutorRows ?? []).map(({ photo_path, ...tutor }) => ({ ...tutor, photoUrl: photoUrl(locals.supabase, photo_path) }));
 
     // The answer from signup is a good first choice. Google signups never gave one.
-    const { data: preference } = await locals.supabase
-    .from('profiles')
-    .select('preferred_session')
-    .eq('id', profile.id)
-    .single();
-
     const choices = { slots: slots ?? [], tutors, preferredSession: preference?.preferred_session ?? null };
-
-    const { data: bookings, error: bookingError } = await locals.supabase
-    .from('bookings')
-    // !inner drops bookings whose slot doesn't match the end_time filter below
-    .select('id, status, tutor_id, session_type, availability_slots!inner(start_time, end_time)')
-    .eq('student_id', profile.id)
-    .neq('status', 'cancelled')
-    .gte('availability_slots.end_time', new Date().toISOString())
-    .order('availability_slots(start_time)', { ascending: true });
 
     if (bookingError) {
         return { ...viewer, ...choices, bookings: [], message: toBookingErrorHelper(bookingError.message, 'Could not load your bookings. Please refresh the page.') };
-    }    
+    }
 
-    const { data: places, error: placesError } = await locals.supabase.rpc('get_meeting_places');
     if (placesError) console.error('Could not load meeting places:', placesError.message);
 
     return {

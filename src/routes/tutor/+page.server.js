@@ -12,29 +12,31 @@ export const load = async ( {locals }) => {
     const viewer = { userId: profile.id, timezone: profile.timezone, displayName: profile.display_name };
     const nowIso = new Date().toISOString();
 
-    const { data: slots, error } = await locals.supabase
-    .from('availability_slots')
-    .select('id, tutor_id, start_time, end_time, status')
-    .eq('tutor_id', profile.id)
-    .eq('status', 'open')
-    .gte('end_time', nowIso)
-    .order('start_time', { ascending: true });
+    // Both at once, so the page only waits for the slowest of the two.
+    const [{ data: slots, error }, { data: booking, error: bookingError }] = await Promise.all([
+        locals.supabase
+            .from('availability_slots')
+            .select('id, tutor_id, start_time, end_time, status')
+            .eq('tutor_id', profile.id)
+            .eq('status', 'open')
+            .gte('end_time', nowIso)
+            .order('start_time', { ascending: true }),
+        locals.supabase
+            .from('bookings')
+            .select('id, slot_id, status, session_type, profiles!bookings_student_id_fkey(display_name, email, age, phone, preferred_session, notes), availability_slots!inner(start_time, end_time)')
+            .eq('tutor_id', profile.id)
+            .neq('status', 'cancelled')
+            .gte('availability_slots.end_time', nowIso)
+            .order('availability_slots(start_time)', { ascending: true })
+    ]);
 
     if (error) {
         return { ...viewer, slots: [], booking: [], message: toBookingErrorHelper(error.message, 'Could not load your slots. Please refresh the page.') };
     }
 
-    const { data: booking, error: bookingError } = await locals.supabase
-    .from('bookings')
-    .select('id, slot_id, status, session_type, profiles!bookings_student_id_fkey(display_name, email, age, phone, preferred_session, notes), availability_slots!inner(start_time, end_time)')
-    .eq('tutor_id', profile.id)
-    .neq('status', 'cancelled')
-    .gte('availability_slots.end_time', nowIso)
-    .order('availability_slots(start_time)', { ascending: true });
-
     if (bookingError) {
         return { ...viewer, slots: slots ?? [], booking: [], message: toBookingErrorHelper(bookingError.message, 'Could not load your bookings. Please refresh the page.') };
-    }    
+    }
 
    return { ...viewer, slots: slots ?? [], booking: booking ?? [], message: '' };
 

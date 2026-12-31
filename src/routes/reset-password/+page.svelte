@@ -1,5 +1,6 @@
 <script>
   import { enhance } from '$app/forms';
+  import { APP_NAME } from '$lib/appName.js';
   import AuthLayout from '$lib/component/AuthLayout.svelte';
   import { quickFade } from '$lib/fade.js';
 
@@ -10,7 +11,7 @@
 </script>
 
 <svelte:head>
-  <title>Choose a new password</title>
+  <title>Choose a new password · {APP_NAME}</title>
 </svelte:head>
 
 <AuthLayout heading="Fresh start">

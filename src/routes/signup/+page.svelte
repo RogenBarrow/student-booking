@@ -1,5 +1,6 @@
 <script>
   import { enhance } from '$app/forms';
+  import { APP_NAME } from '$lib/appName.js';
   import AuthLayout from '$lib/component/AuthLayout.svelte';
   import { quickFade } from '$lib/fade.js';
   import { SESSION_TYPES } from '$lib/sessionTypes.js';
@@ -13,7 +14,7 @@
 </script>
 
 <svelte:head>
-  <title>Create an account</title>
+  <title>Create an account · {APP_NAME}</title>
 </svelte:head>
 
 <AuthLayout heading="Let's get you started">

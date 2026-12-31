@@ -1,5 +1,6 @@
 <script>
     import { today as todayIn } from '@internationalized/date';
+    import { APP_NAME } from '$lib/appName.js';
     import AddTimesDialog from '$lib/component/AddTimesDialog.svelte';
     import AppHeader from '$lib/component/AppHeader.svelte';
     import ScheduleItemDialog from '$lib/component/ScheduleItemDialog.svelte';
@@ -33,7 +34,7 @@
 </script>
 
 <svelte:head>
-    <title>Your schedule</title>
+    <title>Your schedule · {APP_NAME}</title>
 </svelte:head>
 
 <TimezoneSync userId={data.userId} timezone={data.timezone} />

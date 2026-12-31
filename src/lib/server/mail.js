@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 
 import { env } from "$env/dynamic/private";
+import { APP_NAME } from '$lib/appName.js';
 
 const transporter = nodemailer.createTransport({
     host: env.MAILTRAP_HOST,
@@ -16,7 +17,7 @@ const transporter = nodemailer.createTransport({
  * Emails go out after the booking is already saved, so a mail problem must not
  * look like a booking problem. We log it and carry on.
  *
- * @param {{ from?: string, to?: string, subject: string, text: string, html: string }} message
+ * @param {{ to?: string, subject: string, text: string, html: string }} message
  * @returns {Promise<boolean>} whether the email was sent
  */
 const sendBestEffort = async (message) => {
@@ -25,7 +26,7 @@ const sendBestEffort = async (message) => {
         return false;
     }
     try {
-        await transporter.sendMail(message);
+        await transporter.sendMail({ ...message, from: { name: APP_NAME, address: env.MAILTRAP_FROM ?? '' } });
         return true;
     } catch (err) {
         console.error('Email failed:', message.subject, err);
@@ -78,6 +79,7 @@ const emailTemplate = ({ heading, intro, when, outro, headerColor, headingColor,
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width: 520px; background-color: #ffffff; border-radius: 32px; overflow: hidden; font-family: ${FONT};">
                     <tr>
                         <td bgcolor="${headerColor}" style="padding: 40px 32px; background-color: ${headerColor};">
+                            <p style="margin: 0 0 16px; color: ${headingColor}; font-size: 18px; line-height: 1.2; font-weight: 800;">${APP_NAME}</p>
                             <h1 style="margin: 0; color: ${headingColor}; font-family: ${FONT}; font-size: 36px; line-height: 1.1; font-weight: 800;">${heading}</h1>
                         </td>
                     </tr>
@@ -114,10 +116,9 @@ export const sendConfirmationEmail = async ({ to, when, sessionType, place }) =>
         ? `<p style="margin: 20px 0 0;"><a href="${safePlace}" style="display: inline-block; padding: 14px 24px; background-color: ${COLORS.grape}; border-radius: 16px; color: #ffffff; font-size: 17px; font-weight: 800; text-decoration: none;">Join video call</a></p>`
         : `<p style="margin: 20px 0 0; color: ${COLORS.ink}; font-size: 17px; line-height: 1.5;"><strong>Where:</strong><br>${safePlace.replaceAll('\n', '<br>')}</p>`;
     return sendBestEffort({
-        from: env.MAILTRAP_FROM,
         to: to ?? undefined,
-        subject: 'Your session is booked',
-        text: `You're booked!\n\nYour ${kind} session is on ${when}.\n\n${placeText}See you then!`,
+        subject: `Your ${APP_NAME} session is booked`,
+        text: `You're booked!\n\nYour ${kind} session is on ${when}.\n\n${placeText}See you then!\n${APP_NAME}`,
         html: emailTemplate({
             heading: "You're booked!",
             intro: `Your ${kind} session is all set for:`,
@@ -138,10 +139,9 @@ export const sendConfirmationEmail = async ({ to, when, sessionType, place }) =>
  */
 export const sendCancellationEmail = async ({ to, when }) => {
     return sendBestEffort({
-        from: env.MAILTRAP_FROM,
         to: to ?? undefined,
-        subject: 'Your session was cancelled',
-        text: `Session cancelled\n\nYour tutor cancelled your session on ${when}.\n\nSorry about that! You can book another time whenever you like.`,
+        subject: `Your ${APP_NAME} session was cancelled`,
+        text: `Session cancelled\n\nYour tutor cancelled your session on ${when}.\n\nSorry about that! You can book another time whenever you like.\n${APP_NAME}`,
         html: emailTemplate({
             heading: 'Session cancelled',
             intro: 'Your tutor cancelled this session:',

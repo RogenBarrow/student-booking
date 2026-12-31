@@ -1,4 +1,5 @@
 <script>
+  import { APP_NAME } from '$lib/appName.js';
   import { supabase } from '$lib/supabaseClient';
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
@@ -52,7 +53,7 @@
 </script>
 
 <svelte:head>
-  <title>Sign in</title>
+  <title>Sign in · {APP_NAME}</title>
 </svelte:head>
 
 <AuthLayout heading="Book. Learn. Grow.">

@@ -1,6 +1,7 @@
 <script>
     import { untrack } from 'svelte';
     import { enhance } from '$app/forms';
+    import { APP_NAME } from '$lib/appName.js';
     import AppHeader from '$lib/component/AppHeader.svelte';
     import PhotoUpload from '$lib/component/PhotoUpload.svelte';
     import { SESSION_TYPES } from '$lib/sessionTypes.js';
@@ -22,7 +23,7 @@
 </script>
 
 <svelte:head>
-    <title>Your profile</title>
+    <title>Your profile · {APP_NAME}</title>
 </svelte:head>
 
 <AppHeader displayName={data.displayName} subtitle="This is how students get to know you." tutorNav />

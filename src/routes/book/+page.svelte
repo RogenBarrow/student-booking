@@ -2,6 +2,7 @@
     import { enhance } from '$app/forms';
     import { page } from '$app/state';
     import { ChevronLeft } from 'lucide-svelte';
+    import { APP_NAME } from '$lib/appName.js';
     import AppHeader from '$lib/component/AppHeader.svelte';
     import BookingCalender from '$lib/component/BookingCalender.svelte';
     import TimezoneSync from '$lib/component/TimezoneSync.svelte';
@@ -60,7 +61,7 @@
 </script>
 
 <svelte:head>
-    <title>Book a session</title>
+    <title>Book a session · {APP_NAME}</title>
 </svelte:head>
 
 <TimezoneSync userId={data.userId} timezone={data.timezone} />

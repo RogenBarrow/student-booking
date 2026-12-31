@@ -95,14 +95,17 @@ other devices. The code is not checked on opening, because email scanners open l
 It works on any device, but only with our template,
 [supabase/templates/reset-password.html](supabase/templates/reset-password.html), pasted into
 the Supabase dashboard. The default template still works, in the same browser only.
-Supabase sends this email through custom SMTP (Mailtrap), not `mail.js`. At launch, change the
+The "confirm your account" email has a template to paste as well:
+[supabase/templates/confirm-signup.html](supabase/templates/confirm-signup.html).
+Supabase sends both emails through custom SMTP (Mailtrap), not `mail.js`. At launch, change the
 Site URL there from localhost to the live address.
 
 ### Look and feel (decision)
 Bold and playful, for teens 13-17. Colours, fonts and the shared classes (`btn`, `card`,
 `field`, `notice`) live in [src/app.css](src/app.css); change them there, not per page.
 `AuthLayout.svelte` frames login and signup, `AppHeader.svelte` the logged-in pages.
-Both show the Easy Learning logo (the name for now) from [src/lib/assets/logo/](src/lib/assets/logo/).
+Both show the Easy Learning logo from [src/lib/assets/logo/](src/lib/assets/logo/). The name is for
+now: page titles and our emails take it from [src/lib/appName.js](src/lib/appName.js).
 The photos on login and signup are decorative stock images; see
 [src/lib/assets/photos/README.md](src/lib/assets/photos/README.md).
 

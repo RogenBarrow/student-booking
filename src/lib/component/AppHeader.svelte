@@ -2,6 +2,7 @@
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
     import { LogOut } from 'lucide-svelte';
+    import { APP_NAME } from '$lib/appName.js';
     import logo from '$lib/assets/logo/logo-on-purple.svg';
     import { supabase } from '$lib/supabaseClient';
 
@@ -32,7 +33,7 @@
     <div class="mx-auto max-w-6xl px-4">
         <div class="mb-6 flex items-center justify-between gap-4">
             <a href={tutorNav ? '/tutor' : '/book'} class="flex min-h-11 min-w-0 items-center rounded-xl focus-visible:outline-white">
-                <img src={logo} alt="Easy Learning" width="775" height="128" class="w-44 h-auto sm:w-56" />
+                <img src={logo} alt={APP_NAME} width="775" height="128" class="w-44 h-auto sm:w-56" />
             </a>
             <button onclick={signOut} class="btn shrink-0 bg-white/15 text-white hover:bg-white/25 focus-visible:outline-white">
                 <LogOut size={18} aria-hidden="true" />

@@ -1,6 +1,7 @@
 <script>
   import { enhance } from '$app/forms';
   import { page } from '$app/state';
+  import { APP_NAME } from '$lib/appName.js';
   import AuthLayout from '$lib/component/AuthLayout.svelte';
   import { quickFade } from '$lib/fade.js';
 
@@ -10,7 +11,7 @@
 </script>
 
 <svelte:head>
-  <title>Forgot password</title>
+  <title>Forgot password · {APP_NAME}</title>
 </svelte:head>
 
 <AuthLayout heading="It happens to everyone">

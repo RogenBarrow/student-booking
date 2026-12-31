@@ -1,4 +1,5 @@
 <script>
+    import { APP_NAME } from '$lib/appName.js';
     import logo from '$lib/assets/logo/logo-on-purple.svg';
     import friendsPhoto from '$lib/assets/photos/friends.webp';
 
@@ -13,7 +14,7 @@
 <main class="min-h-dvh flex flex-col bg-grape lg:grid lg:grid-cols-[1.1fr_1fr]">
     <section class="px-6 pt-6 pb-14 text-white overflow-hidden
         lg:sticky lg:top-0 lg:h-dvh lg:flex lg:flex-col lg:justify-center lg:gap-10 lg:px-14 lg:py-10">
-        <img src={logo} alt="Easy Learning" width="775" height="128" class="mb-6 w-44 h-auto lg:mb-0 lg:w-64" />
+        <img src={logo} alt={APP_NAME} width="775" height="128" class="mb-6 w-44 h-auto lg:mb-0 lg:w-64" />
         <div class="flex items-center justify-between gap-4 lg:flex-col lg:items-start lg:gap-10">
             <h1 class="text-4xl sm:text-5xl lg:text-7xl leading-[0.95]">{heading}</h1>
             {#if photos}
